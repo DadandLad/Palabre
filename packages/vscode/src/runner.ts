@@ -2,6 +2,8 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import type {
+  AgentCatalog,
+  ChatStartParams,
   NdjsonBaseEvent,
   SessionInventoryEntry,
   SessionShowResponse,
@@ -38,6 +40,12 @@ export function buildStartArgs(params: StartRunParams): string[] {
       if (params.agents[1]) args.push("--agent-b", params.agents[1]);
     }
   }
+  if (params.mode === "debate") {
+    if (params.roleA) args.push("--role-a", params.roleA);
+    if (params.roleB) args.push("--role-b", params.roleB);
+  } else if (params.askRole) {
+    args.push("--ask-role", params.askRole);
+  }
   if (params.files && params.files.length > 0) {
     args.push("--files", ...params.files);
   }
@@ -47,9 +55,24 @@ export function buildStartArgs(params: StartRunParams): string[] {
   return args;
 }
 
-/** Build CLI arguments for Chat mode (never passes `--checkpoint`). */
-export function buildChatArgs(topic: string): string[] {
-  return ["chat", "--topic", topic, "--renderer", "ndjson"];
+/** Build CLI arguments for Chat mode (never passes `--checkpoint`). Messages then go over stdin. */
+export function buildChatArgs(params: ChatStartParams): string[] {
+  const args = ["chat", "--topic", params.topic, "--agent-a", params.agent, "--renderer", "ndjson"];
+  if (params.role) args.push("--role-a", params.role);
+  if (params.files && params.files.length > 0) args.push("--files", ...params.files);
+  return args;
+}
+
+/** One line of the CLI's Chat input protocol v1. */
+export type ChatInput =
+  | { type: "chat-send"; content: string }
+  | { type: "chat-consult"; agent: string }
+  | { type: "chat-use"; agent: string }
+  | { type: "chat-end" };
+
+/** Serialises a Chat input command as one stdin line. */
+export function chatInputLine(input: ChatInput): string {
+  return `${JSON.stringify({ v: 1, ...input })}\n`;
 }
 
 /** Build CLI arguments for resuming a checkpointed Debate or Ask session. */
@@ -72,6 +95,8 @@ export interface ActiveRunHandle {
   readonly args: string[];
   cancel: () => Promise<void>;
   done: Promise<{ code: number | null; stderr: string }>;
+  /** Chat only: writes one input line. Returns false once the process has exited. */
+  send?: (input: ChatInput) => boolean;
 }
 
 /**
@@ -96,6 +121,11 @@ export class PalabreRunner {
     return this.spawnStreaming(cwd, args, null, handlers);
   }
 
+  /** Starts a Chat session with stdin open for `send`. */
+  startChat(cwd: string, params: ChatStartParams, handlers: StreamHandlers): ActiveRunHandle {
+    return this.spawnStreaming(cwd, buildChatArgs(params), null, handlers, true);
+  }
+
   resumeSession(
     cwd: string,
     sessionId: string,
@@ -113,7 +143,8 @@ export class PalabreRunner {
     cwd: string,
     args: string[],
     initialSessionId: string | null,
-    handlers: StreamHandlers
+    handlers: StreamHandlers,
+    interactive = false
   ): ActiveRunHandle {
     let trackedSessionId: string | null = initialSessionId;
     if (trackedSessionId) {
@@ -124,7 +155,7 @@ export class PalabreRunner {
       cwd,
       env: this.env,
       shell: false,
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: [interactive ? "pipe" : "ignore", "pipe", "pipe"]
     });
     this.activeProcesses.add(child);
 
@@ -221,7 +252,18 @@ export class PalabreRunner {
       await done;
     };
 
-    return { pid: child.pid, args, cancel, done };
+    const send = interactive
+      ? (input: ChatInput): boolean => {
+          if (exited || !child.stdin || child.stdin.destroyed) return false;
+          child.stdin.write(chatInputLine(input));
+          return true;
+        }
+      : undefined;
+    child.stdin?.on("error", () => {
+      // The CLI closed stdin (session ended); `send` reports false from then on.
+    });
+
+    return { pid: child.pid, args, cancel, done, send };
   }
 
   async listSessions(cwd: string, limit = 20): Promise<SessionInventoryEntry[]> {
@@ -235,6 +277,22 @@ export class PalabreRunner {
       throw new Error(`Unexpected sessions --json payload (v=${String(parsed?.v)}).`);
     }
     return parsed.sessions;
+  }
+
+  /** Agents, roles and defaults from `palabre agents --json` (v1), for the composer pickers. */
+  async listAgents(cwd: string): Promise<AgentCatalog> {
+    const { stdout } = await execFileAsync(this.bin, ["agents", "--json"], {
+      cwd, env: this.env, timeout: 15_000, maxBuffer: 1024 * 1024
+    });
+    const parsed = JSON.parse(stdout.trim()) as Partial<AgentCatalog> & { v?: number };
+    if (parsed.v !== 1 || !Array.isArray(parsed.agents)) {
+      throw new Error(`Unexpected agents --json payload (v=${String(parsed?.v)}).`);
+    }
+    return {
+      agents: parsed.agents.map((a) => ({ name: a.name, type: a.type, role: a.role, available: a.available !== false })),
+      roles: Array.isArray(parsed.roles) ? parsed.roles : [],
+      defaults: parsed.defaults ?? {}
+    };
   }
 
   async showSession(cwd: string, sessionId: string): Promise<SessionShowResponse> {

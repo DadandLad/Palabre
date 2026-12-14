@@ -2,7 +2,7 @@
   "name": "palabre",
   "displayName": "Palabre (DadandLad Fork)",
   "description": "Multi-agent Debate and Ask client for VS Code and Cursor with automatic checkpointing and resume-on-error.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "dadandlad",
   "license": "MIT",
   "repository": {
@@ -18,29 +18,40 @@
     "Machine Learning"
   ],
   "activationEvents": [
+    "onView:dadandlad.palabre.sidebar",
+    "onCommand:dadandlad.palabre.newSession",
     "onCommand:dadandlad.palabre.newDebate",
     "onCommand:dadandlad.palabre.newAsk",
+    "onCommand:dadandlad.palabre.newChat",
     "onCommand:dadandlad.palabre.sessions",
     "onCommand:dadandlad.palabre.showStatus",
     "onCommand:dadandlad.palabre.runDoctor",
-    "onCommand:dadandlad.palabre.configure",
-    "onView:dadandlad.palabre.sidebar"
+    "onCommand:dadandlad.palabre.configure"
   ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
+        "command": "dadandlad.palabre.newSession",
+        "title": "Palabre: New Session",
+        "icon": "$(edit)"
+      },
+      {
         "command": "dadandlad.palabre.newDebate",
-        "title": "Palabre: New Debate",
-        "icon": "$(add)"
+        "title": "Palabre: New Debate"
       },
       {
         "command": "dadandlad.palabre.newAsk",
         "title": "Palabre: New Ask"
       },
       {
+        "command": "dadandlad.palabre.newChat",
+        "title": "Palabre: New Chat"
+      },
+      {
         "command": "dadandlad.palabre.sessions",
-        "title": "Palabre: Sessions"
+        "title": "Palabre: History",
+        "icon": "$(history)"
       },
       {
         "command": "dadandlad.palabre.showStatus",
@@ -52,12 +63,8 @@
       },
       {
         "command": "dadandlad.palabre.configure",
-        "title": "Palabre: Configure"
-      },
-      {
-        "command": "dadandlad.palabre.refreshSessions",
-        "title": "Palabre: Refresh Sessions",
-        "icon": "$(refresh)"
+        "title": "Palabre: Settings",
+        "icon": "$(gear)"
       }
     ],
     "configuration": {
@@ -84,32 +91,38 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "palabre",
+          "id": "dadandlad-palabre",
           "title": "Palabre",
           "icon": "media/palabre.svg"
         }
       ]
     },
     "views": {
-      "palabre": [
+      "dadandlad-palabre": [
         {
           "type": "webview",
           "id": "dadandlad.palabre.sidebar",
-          "name": "Palabre"
+          "name": "Palabre",
+          "icon": "media/palabre.svg"
         }
       ]
     },
     "menus": {
       "view/title": [
         {
-          "command": "dadandlad.palabre.newDebate",
+          "command": "dadandlad.palabre.sessions",
           "when": "view == dadandlad.palabre.sidebar",
           "group": "navigation@1"
         },
         {
-          "command": "dadandlad.palabre.refreshSessions",
+          "command": "dadandlad.palabre.configure",
           "when": "view == dadandlad.palabre.sidebar",
           "group": "navigation@2"
+        },
+        {
+          "command": "dadandlad.palabre.newSession",
+          "when": "view == dadandlad.palabre.sidebar",
+          "group": "navigation@3"
         }
       ]
     }

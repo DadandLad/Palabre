@@ -36,14 +36,14 @@ pnpm test
 pnpm package
 ```
 
-This produces `palabre-<version>.vsix` (for example `palabre-0.2.0.vsix`) in `packages/vscode/`.
+This produces `palabre-<version>.vsix` (for example `palabre-0.3.0.vsix`) in `packages/vscode/`.
 
 ## 4. Sideload into Cursor or VS Code
 
 ```bash
-cursor --install-extension ./palabre-0.2.0.vsix
+cursor --install-extension ./palabre-0.3.0.vsix
 # or for VS Code:
-code --install-extension ./palabre-0.2.0.vsix
+code --install-extension ./palabre-0.3.0.vsix
 ```
 
 If you start Cursor through a wrapper with `--extensions-dir` (for example a per-profile launcher), install with that same wrapper, or with `/Applications/Cursor.app/Contents/Resources/app/bin/cursor` for the default `~/.cursor/extensions`. The folder the running Cursor reads is the one that counts.
