@@ -1,11 +1,11 @@
-/** @file Interface language resolution. This fork is English-only at runtime (PAL-5). */
+/** @file Interface language resolution (en/fr) by precedence flag > env > config > default. */
 import type { Language } from "./types.js";
 import { createTranslator } from "./messages/index.js";
 
-/** Language used when no explicit source provides a valid one. */
+/** Language used when no explicit source (flag, env, config) provides a valid one. */
 export const DEFAULT_LANGUAGE: Language = "en";
-/** Languages accepted by `parseLanguage`/`resolveLanguage` on this fork. */
-export const SUPPORTED_LANGUAGES = ["en"] as const;
+/** Languages accepted by `parseLanguage`/`resolveLanguage`. */
+export const SUPPORTED_LANGUAGES = ["fr", "en"] as const;
 
 /** Language sources to combine, in the precedence documented on `resolveLanguage`. */
 interface ResolveLanguageOptions {
@@ -16,7 +16,7 @@ interface ResolveLanguageOptions {
 
 /**
  * Validates a Palabre language.
- * French (`fr`) is rejected with a migration hint; only English remains selectable.
+ * French remains selectable for compatibility and tests; English is the fork default (PAL-4/5).
  */
 export function parseLanguage(value: string | undefined, source = "language"): Language | undefined {
   const normalized = value?.trim().toLowerCase();
@@ -25,14 +25,8 @@ export function parseLanguage(value: string | undefined, source = "language"): L
     return undefined;
   }
 
-  if (normalized === "en") {
-    return "en";
-  }
-
-  if (normalized === "fr") {
-    throw new Error(
-      `${source}: French interface support was removed on this fork. Use English (en), or omit the setting to use the default.`
-    );
+  if ((SUPPORTED_LANGUAGES as readonly string[]).includes(normalized)) {
+    return normalized as Language;
   }
 
   throw new Error(createTranslator(DEFAULT_LANGUAGE).common.invalidLanguage(source, value ?? "", SUPPORTED_LANGUAGES));

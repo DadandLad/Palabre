@@ -50,7 +50,11 @@ test("copie personnalisée : sauvegarde exacte hors skills, ajouts privés conse
   assert.equal(plan.copies[0].state, "different");
   const backups = applySkillSync(plan);
   assert.equal(backups.length, 1);
-  assert.ok(backups[0].startsWith(path.join(options.home, ".palabre", "skill-backups")));
+  const backupRoot = path.join(options.home, ".palabre", "skill-backups");
+  assert.ok(
+    realpathSync(backups[0]).startsWith(realpathSync(backupRoot)),
+    `backup ${backups[0]} should live under ${backupRoot}`
+  );
   assert.equal(readFileSync(path.join(backups[0], "SKILL.md"), "utf8"), "custom\r\n");
   assert.equal(readFileSync(path.join(backups[0], "personal.txt"), "utf8"), "keep");
   for (const name of names) assert.equal(readFileSync(path.join(target, name), "utf8"), "new\nline\n");
@@ -273,7 +277,7 @@ test("commande skill : absence de confirmation, check, dry-run et options invali
   }
   const approved = spawnSync(process.execPath, [cli, "skill", "--sync", "--yes"], { cwd: root, encoding: "utf8", env: process.env });
   assert.equal(approved.status, 0, approved.stderr);
-  assert.match(approved.stdout, /custom|personnalis|différent/);
+  assert.match(approved.stdout, /custom|personnalis|différent|different/);
   assert.equal(readFileSync(path.join(target, "SKILL.md"), "utf8"), readFileSync(fileURLToPath(new URL("../skills/palabre/SKILL.md", import.meta.url)), "utf8"));
   assert.equal(existsSync(path.join(home, ".palabre", "trusted-configs.json")), false);
   for (const flags of [["--sync"], ["--install", "codex"]]) {

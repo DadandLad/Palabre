@@ -48,7 +48,8 @@ test("refus ou confirmation interrompue : aucun octet ni confiance modifié", as
 
 test("sans terminal : refus avant lecture de configuration et sans confirmation", async () => {
   const w = await world(); w.io.interactive = false;
-  await assert.rejects(runRelayAllowRepo(["owner/repo", "--config", w.file + ".absent"], w.io), /terminal interactif/);
+  // Early refusal uses the fork default language (English) before any config is read.
+  await assert.rejects(runRelayAllowRepo(["owner/repo", "--config", w.file + ".absent"], w.io), /interactive input and output/);
   assert.equal(w.confirmations(), 0); assert.equal(await readFile(w.file, "utf8"), w.before);
 });
 
@@ -57,7 +58,7 @@ test("aucune option ne peut contourner la confirmation, arguments stricts", asyn
     ["owner/repo", "--config"], ["owner/repo", "--config", "a", "--config", "b"], [], ["owner/repo", "other/repo"],
     ["*"], ["owner/pre*"], ["*/repo"], ["owner/*/x"], ["owner/repo;echo"]]) {
     const w = await world();
-    await assert.rejects(runRelayAllowRepo(args, w.io), /Commande :/);
+    await assert.rejects(runRelayAllowRepo(args, w.io), /Usage:/);
     assert.equal(w.confirmations(), 0); assert.equal(await readFile(w.file, "utf8"), w.before);
   }
 });

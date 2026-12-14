@@ -218,7 +218,7 @@ test("refus de confiance : commande exacte pour l'humain seulement, absente du J
   assert.equal(json.code, 8); assert.doesNotMatch(json.stdout, /approvalCommand|palabre-recent-|C:\\\\/);
   const human = await runCli(f.root, ["relay", "recent", "--config", f.config]);
   assert.equal(human.code, 8); assert.ok(human.stdout.includes(relayRecentApprovalCommand(f.config)!));
-  assert.match(human.stdout, /Propriétaire seulement/);
+  assert.match(human.stdout, /Owner only/);
   assert.equal(relayRecentApprovalCommand("C:\\projet\\a’b.json", "win32"), undefined);
   assert.equal(relayRecentApprovalCommand("bad\npath"), undefined);
   assert.equal(relayRecentApprovalCommand("C:\\projet\\O'Brien.json", "win32"), "palabre config --config 'C:\\projet\\O''Brien.json' --trust-config");

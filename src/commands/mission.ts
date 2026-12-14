@@ -2,7 +2,7 @@
 import path from "node:path";
 import { sanitizeTerminalText } from "../adapters/terminal.js";
 import { resolveDefaultConfigPath } from "../config.js";
-import { resolveLanguage } from "../i18n.js";
+import { DEFAULT_LANGUAGE, resolveLanguage } from "../i18n.js";
 import { helpMessages } from "../messages/help.js";
 import { missionMessages } from "../messages/mission.js";
 import { MissionError, MISSION_LIMITS, missionPaths, readMission, startMission, stepMission, stopMission, type Mission, type MissionTask } from "../mission.js";
@@ -47,7 +47,7 @@ export interface MissionCommandResult {
 
 /** Point d'entrée ; aucune lecture de config, CLI ou modèle pour l'aide et les arguments invalides. */
 export async function runMissionCommand(rawArgs: string[]): Promise<void> {
-  let language: Language = "fr";
+  let language: Language = DEFAULT_LANGUAGE;
   const index = rawArgs.indexOf("--language");
   try { language = resolveLanguage({ explicitLanguage: index >= 0 ? rawArgs[index + 1] : undefined }); } catch { /* refus ci-dessous */ }
   if (rawArgs.includes("--help") || rawArgs.includes("-h")) {

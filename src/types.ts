@@ -25,8 +25,8 @@ export type CliPromptMode = "stdin" | "argument";
 
 /**
  * Interface language type.
- * This fork serves English only at runtime (PAL-5); `fr` remains in the type so
- * legacy config/fixtures still type-check, but `parseLanguage` rejects selecting it.
+ * English is the fork default (PAL-4); French remains selectable via flag/config.
+ * French product guides were removed (PAL-5); catalogue keys stay until a hard delete.
  */
 export type Language = "en" | "fr";
 

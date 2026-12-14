@@ -249,7 +249,8 @@ test("repères invalides ou hors périmètre : refus avant lancement", async () 
   for (const mode of [["--check"], ["--open", "--follow"]]) {
     const r = await relay(makeWorld(), ["--to", `codex:${CODEX_SESSION}`, ...mode, "--reference", "Sujet", "--exchange", "1", "--json"]);
     assert.equal(r.code, 8); assert.deepEqual(r.calls, []);
-    assert.ok(r.json.error.message.endsWith(relayMessages.fr.arguments.exchangeConflict), r.json.error.message);
+    // Early invalid-args path uses the English default before config language applies.
+    assert.ok(r.json.error.message.endsWith(relayMessages.en.arguments.exchangeConflict), r.json.error.message);
   }
 });
 
@@ -427,7 +428,7 @@ test("mission CLI : création, une étape Relay factice, status après reprise e
   const approved = await palabre(w, ["config", "--trust-config", "--json"]);
   assert.equal(approved.code, 0, approved.stderr);
   const start = await palabre(w, ["mission", "start", "--from", FROM, "--to", `claude:${CLAUDE_SESSION}`,
-    "--criteria", "Réponse claire", "--max-steps", "2", "Analyse en lecture seule", "--json"]);
+    "--criteria", "Réponse claire", "--max-steps", "2", "--language", "fr", "Analyse en lecture seule", "--json"]);
   assert.equal(start.code, 0, start.stderr); assert.equal(start.calls.length, 0);
   const id = start.json.mission.id;
   const step = await palabre(w, ["mission", "step", id, "Donne un constat", "--json"]);
@@ -461,7 +462,7 @@ test("mission CLI : en-tête compact conservé avec lancements refusés, répons
   const w = makeWorld();
   assert.equal((await palabre(w, ["config", "--trust-config", "--json"])).code, 0);
   const start = await palabre(w, ["mission", "start", ...toCodex,
-    "--criteria", "Lectures vérifiables", "Lire le dépôt", "--json"]);
+    "--criteria", "Lectures vérifiables", "--language", "fr", "Lire le dépôt", "--json"]);
   assert.equal(start.code, 0, start.stderr);
   const id = start.json.mission.id;
   const step = await palabre(w, ["mission", "step", id, "Lis note.md", "--json"], { FAKE_CODEX_MODE: "read-partial" });
@@ -568,7 +569,7 @@ describe("palabre relay : tâche revue", () => {
     assert.equal(r.code, 8); assert.match(r.json.error.message, /The owner runs/);
     assert.ok(r.json.error.message.includes(r.json.remedy)); assert.equal(r.calls.length, 0);
     const noTty = await palabre(w, ["relay", "allow-repo", "owner/repo"]);
-    assert.equal(noTty.code, 8); assert.match(noTty.stderr, /terminal interactif/);
+    assert.equal(noTty.code, 8); assert.match(noTty.stderr, /interactive input and output/);
     assert.equal(readFileSync(p, "utf8"), JSON.stringify(config));
   });
 });
@@ -1291,22 +1292,21 @@ describe("palabre relay --help", () => {
     const result = await relay(world, ["--help"]);
     assert.equal(result.code, 0);
     assert.match(result.stdout, /palabre relay --to <agent>:<session>/);
-    // Réserves complètes de la garantie conditionnelle, exigées par AGENTS.md.
-    const fr = result.stdout.replace(/\s+/g, " ");
-    assert.match(fr, /sur les versions de CLI vérifiées, la cible ne dispose d'aucun outil d'écriture/);
-    assert.match(fr, /sous réserve que la configuration ne change pas entre l'inspection et la reprise/);
-    assert.match(fr, /ne couvrent ni les politiques administrées, ni les versions de CLI non vérifiées/);
-    assert.match(fr, /Lecture seule ne veut pas dire sans effet/);
-    // --open : permissions de la cible, récepteur non vérifié, traitement différé possible.
-    assert.match(fr, /--open +vise une conversation Codex ouverte/);
-    assert.match(fr, /aucune lecture seule n'est garantie, et les garanties ci-dessous ne s'appliquent pas/);
-    assert.match(fr, /le récepteur est annoncé non vérifié/);
-    assert.match(fr, /peut être traité après le délai, même sans être affiché/);
-    const en = (await relay(world, ["--help", "--language", "en"])).stdout.replace(/\s+/g, " ");
-    assert.match(en, /no read-only guarantee applies, and the guarantees below do not apply/);
+    // Default language is English; conditional guarantee wording required by AGENTS.md.
+    const en = result.stdout.replace(/\s+/g, " ");
     assert.match(en, /on verified CLI versions, the target has no write tool/);
     assert.match(en, /provided the configuration does not change between inspection and resume/);
     assert.match(en, /cover neither administered policies nor unverified CLI versions/);
+    assert.match(en, /Read-only does not mean side-effect free/);
+    assert.match(en, /--open +targets an open Codex conversation/);
+    assert.match(en, /no read-only guarantee applies, and the guarantees below do not apply/);
+    assert.match(en, /the receiver is reported as unverified/);
+    assert.match(en, /may be processed after the timeout, even without being displayed/);
+    const fr = (await relay(world, ["--help", "--language", "fr"])).stdout.replace(/\s+/g, " ");
+    assert.match(fr, /sur les versions de CLI vérifiées, la cible ne dispose d'aucun outil d'écriture/);
+    assert.match(fr, /sous réserve que la configuration ne change pas entre l'inspection et la reprise/);
+    assert.match(fr, /ne couvrent ni les politiques administrées, ni les versions de CLI non vérifiées/);
+    assert.match(fr, /aucune lecture seule n'est garantie, et les garanties ci-dessous ne s'appliquent pas/);
     assert.equal(result.calls.length, 0);
   });
 });
@@ -1825,7 +1825,7 @@ describe("palabre relay --open --follow (#195)", () => {
       const result = await relay(world, [...args, "--trust-config", "--json"]);
       assert.equal(result.code, 8, args.join(" "));
       assert.equal(result.json.error.reason, "invalid-arguments");
-      assert.match(result.json.error.message, /--follow s'utilise seulement avec --open/);
+      assert.match(result.json.error.message, /--follow only works with --open/);
       assert.equal(result.json.mode, "follow");
       assert.equal(result.calls.length, 0);
       assert.equal(existsSync(path.join(world.home, ".palabre", "relay-write")), false, args.join(" "));

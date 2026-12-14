@@ -318,19 +318,19 @@ const isHistoryDiagnostic = (code: string | undefined) => code !== undefined && 
 
 const NOT_DELIVERED: DeliveryVerdict = { status: "not-delivered", persisted: false, inActiveBranch: false };
 
-/** Langue de démarrage : `--language`, puis `PALABRE_LANGUAGE` ; une valeur invalide retombe sur le français. */
+/** Startup language: `--language`, then `PALABRE_LANGUAGE`; invalid values fall back to the fork default. */
 function startupMessages(rawArgs: readonly string[]): Messages {
   return createTranslator(startupLanguage(rawArgs));
 }
 
-/** Même résolution prudente pour les diagnostics annexes, y compris sur refus d'arguments précoce. */
+/** Same cautious resolution for annex diagnostics, including early argument refusals. */
 function startupLanguage(rawArgs: readonly string[]): "fr" | "en" {
   const index = rawArgs.findIndex((arg) => arg === "--language" || arg === "--lang");
   const explicit = index >= 0 ? rawArgs[index + 1] : undefined;
   try {
     return resolveLanguage({ explicitLanguage: explicit });
   } catch {
-    return "fr";
+    return resolveLanguage({});
   }
 }
 

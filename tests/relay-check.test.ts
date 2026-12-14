@@ -243,7 +243,8 @@ describe("relay --check (#203)", () => {
       const result = await check(w.file, "--to", `codex:${CODEX}`, ...extra);
       assert.equal(result.status, "invalid-request", extra.join(" "));
       assert.equal(result.error!.reason, "invalid-arguments");
-      assert.match(result.error!.message, /--check vérifie seulement/);
+      // Early invalid-args path uses the English default before config language applies.
+      assert.match(result.error!.message, /--check only checks/);
       assert.deepEqual(result.check, {}, "rapport présent, même sur un refus d'arguments");
     }
     const mission = await executeRelay(["relay", "--check", "--config", w.file, "--to", `codex:${CODEX}`], { header: { kind: "mission", id: CODEX, step: 1 } });
