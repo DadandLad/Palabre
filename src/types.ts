@@ -186,7 +186,11 @@ export interface DebateOptions {
   plainOutput: boolean;
   /** Persistance explicite d'un état de reprise pour cette session. */
   checkpoint?: boolean;
+  /** Identifiant du checkpoint actif lorsqu'une session est checkpointée ou reprise. */
+  checkpointId?: string | null;
   checkpointObserver?: SessionCheckpointObserver;
+  /** Override runtime du timeout wall-clock des adapters (ms), exclu de l'empreinte de config. */
+  timeoutMs?: number;
   /** État validé d'une session existante ; jamais construit directement depuis des flags utilisateur. */
   resume?: SessionResumeState;
   signal?: AbortSignal;

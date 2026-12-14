@@ -6,16 +6,37 @@ import { assertRunnableConfig, loadConfig } from "./config.js";
 import { getConfigIdentity, isConfigTrusted } from "./configTrust.js";
 import { createTranslator } from "./i18n.js";
 import { normalizeOllamaBaseUrl } from "./ollamaUrl.js";
-import { readSessionCheckpoint, type SessionCheckpoint } from "./sessionCheckpoint.js";
+import { readSessionCheckpoint, SessionCheckpointError, type SessionCheckpoint } from "./sessionCheckpoint.js";
 import { createSessionContext } from "./session.js";
 import type { Messages } from "./messages/index.js";
 import type { AgentRole, DebateOptions, PalabreConfig, ProjectFileContext } from "./types.js";
+
+export type ResumeValidationErrorCode =
+  | "config_missing"
+  | "config_changed"
+  | "config_untrusted"
+  | "context_changed"
+  | "already_completed"
+  | "invalid_checkpoint"
+  | "unsupported_version"
+  | "missing_agent";
+
+export class ResumeValidationError extends Error {
+  constructor(
+    readonly code: ResumeValidationErrorCode,
+    message: string
+  ) {
+    super(message);
+    this.name = "ResumeValidationError";
+  }
+}
 
 export interface PrepareSessionResumeInput {
   workspace?: string;
   ollamaUrl?: string;
   pullModels?: boolean;
   plainOutput?: boolean;
+  timeoutMs?: number;
   signal?: AbortSignal;
 }
 
@@ -32,31 +53,45 @@ export async function prepareSessionResume(
   input: PrepareSessionResumeInput = {}
 ): Promise<PreparedSessionResume> {
   const workspace = path.resolve(input.workspace ?? process.cwd());
-  const checkpoint = await readSessionCheckpoint(workspace, id);
+  let checkpoint: SessionCheckpoint;
+  try {
+    checkpoint = await readSessionCheckpoint(workspace, id);
+  } catch (error) {
+    if (error instanceof SessionCheckpointError) {
+      throw new ResumeValidationError(
+        error.kind === "unsupported-version" ? "unsupported_version" : "invalid_checkpoint",
+        error.message
+      );
+    }
+    throw new ResumeValidationError(
+      "invalid_checkpoint",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
   const messages = createTranslator(checkpoint.language);
 
   if (checkpoint.status === "completed" || checkpoint.nextPhase === null) {
-    throw new Error(messages.resume.completed(checkpoint.id));
+    throw new ResumeValidationError("already_completed", messages.resume.completed(checkpoint.id));
   }
 
   let identity: Awaited<ReturnType<typeof getConfigIdentity>>;
   try {
     identity = await getConfigIdentity(checkpoint.config.path);
   } catch {
-    throw new Error(messages.resume.configMissing(checkpoint.config.path));
+    throw new ResumeValidationError("config_missing", messages.resume.configMissing(checkpoint.config.path));
   }
 
   if (normalizePath(identity.path) !== normalizePath(checkpoint.config.path) || identity.sha256 !== checkpoint.config.sha256) {
-    throw new Error(messages.resume.configChanged(checkpoint.config.path));
+    throw new ResumeValidationError("config_changed", messages.resume.configChanged(checkpoint.config.path));
   }
   if (!(await isConfigTrusted(checkpoint.config.path))) {
-    throw new Error(messages.resume.configUntrusted(checkpoint.config.path));
+    throw new ResumeValidationError("config_untrusted", messages.resume.configUntrusted(checkpoint.config.path));
   }
 
   const config = await loadConfig(checkpoint.config.path);
   const afterLoad = await getConfigIdentity(checkpoint.config.path);
   if (afterLoad.path !== identity.path || afterLoad.sha256 !== identity.sha256) {
-    throw new Error(messages.resume.configChanged(checkpoint.config.path));
+    throw new ResumeValidationError("config_changed", messages.resume.configChanged(checkpoint.config.path));
   }
   assertRunnableConfig(config, messages, checkpoint.config.path);
   validateProgress(checkpoint, config, messages);
@@ -88,6 +123,8 @@ export async function prepareSessionResume(
     earlyStopOnAgreement: checkpoint.earlyStopOnAgreement,
     plainOutput: Boolean(input.plainOutput),
     checkpoint: true,
+    checkpointId: checkpoint.id,
+    ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
     resume: { phase: checkpoint.nextPhase, transcript: [...checkpoint.transcript] },
     signal: input.signal,
     configIdentity: identity
@@ -99,30 +136,30 @@ export async function prepareSessionResume(
 function validateProgress(checkpoint: SessionCheckpoint, config: PalabreConfig, messages: Messages): void {
   for (const agent of checkpoint.agents) {
     if (!config.agents[agent.name]) {
-      throw new Error(messages.resume.missingAgent(agent.name));
+      throw new ResumeValidationError("missing_agent", messages.resume.missingAgent(agent.name));
     }
   }
   if (checkpoint.summaryEnabled && checkpoint.summaryAgent && !config.agents[checkpoint.summaryAgent]) {
-    throw new Error(messages.resume.missingSummaryAgent(checkpoint.summaryAgent));
+    throw new ResumeValidationError("missing_agent", messages.resume.missingSummaryAgent(checkpoint.summaryAgent));
   }
 
   const modeCompleted = checkpoint.completedPhases.includes(checkpoint.mode);
   if (checkpoint.nextPhase === "summary" && !modeCompleted) {
-    throw new Error(messages.resume.summaryBeforeMode);
+    throw new ResumeValidationError("invalid_checkpoint", messages.resume.summaryBeforeMode);
   }
   if (checkpoint.nextPhase === checkpoint.mode && modeCompleted) {
-    throw new Error(messages.resume.conflictingModeState);
+    throw new ResumeValidationError("invalid_checkpoint", messages.resume.conflictingModeState);
   }
 
   const maximum = checkpoint.mode === "ask" ? checkpoint.agents.length : checkpoint.turns;
   if (checkpoint.transcript.length > maximum) {
-    throw new Error(messages.resume.transcriptTooLong);
+    throw new ResumeValidationError("invalid_checkpoint", messages.resume.transcriptTooLong);
   }
   if (checkpoint.nextPhase === checkpoint.mode && checkpoint.transcript.length >= maximum) {
-    throw new Error(messages.resume.noResponseRemaining);
+    throw new ResumeValidationError("invalid_checkpoint", messages.resume.noResponseRemaining);
   }
   if (checkpoint.mode === "ask" && checkpoint.nextPhase === "summary" && checkpoint.transcript.length !== maximum) {
-    throw new Error(messages.resume.incompleteAskSummary);
+    throw new ResumeValidationError("invalid_checkpoint", messages.resume.incompleteAskSummary);
   }
 
   checkpoint.transcript.forEach((message, index) => {
@@ -130,7 +167,7 @@ function validateProgress(checkpoint: SessionCheckpoint, config: PalabreConfig, 
       ? checkpoint.agents[index]
       : checkpoint.agents[index % 2];
     if (!expected || message.agent !== expected.name || message.role !== expected.role) {
-      throw new Error(messages.resume.responseOrder(index + 1));
+      throw new ResumeValidationError("invalid_checkpoint", messages.resume.responseOrder(index + 1));
     }
   });
 }
@@ -147,10 +184,10 @@ async function loadCheckpointContext(
     try {
       content = await readFile(absolutePath, "utf8");
     } catch {
-      throw new Error(messages.resume.contextChanged(reference.path));
+      throw new ResumeValidationError("context_changed", messages.resume.contextChanged(reference.path));
     }
     if (sha256(content) !== reference.sha256) {
-      throw new Error(messages.resume.contextChanged(reference.path));
+      throw new ResumeValidationError("context_changed", messages.resume.contextChanged(reference.path));
     }
     files.push({
       path: reference.path,

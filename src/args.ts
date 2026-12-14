@@ -79,6 +79,7 @@ const FLAG_SPECS: Record<string, FlagSpec> = {
   "summary-model": { arity: "single" },
   topic: { arity: "single" },
   turns: { arity: "single" },
+  "timeout-ms": { arity: "single" },
   renderer: { arity: "single" },
   // Valeurs multiples.
   agents: { arity: "multi" },

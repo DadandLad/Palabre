@@ -1,4 +1,5 @@
 /** @file Résolution centralisée des flags et defaults en options runtime immuables. */
+import { resolveTimeoutMs } from "./adapters/cli-shared.js";
 import { getStringListFlag } from "./args.js";
 import { DEFAULT_TURNS, MAX_ASK_AGENTS, parseTurnsFlag } from "./limits.js";
 import { normalizeOllamaBaseUrl } from "./ollamaUrl.js";
@@ -64,8 +65,22 @@ export function resolveRunOptions(input: ResolveRunOptionsInput, messages: Messa
     earlyStopOnAgreement: !flags["no-early-stop"],
     plainOutput: Boolean(flags.plain || flags.terminal),
     checkpoint: Boolean(flags.checkpoint),
+    timeoutMs: parseTimeoutMsFlag(flags["timeout-ms"]),
     signal
   };
+}
+
+/** Valide `--timeout-ms <ms>` comme entier strictement positif borné par `resolveTimeoutMs`. */
+export function parseTimeoutMsFlag(value: string | string[] | boolean | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !/^\d+$/.test(value.trim())) {
+    throw new Error("--timeout-ms must be a positive integer in milliseconds.");
+  }
+  const parsed = Number(value.trim());
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error("--timeout-ms must be a positive integer in milliseconds.");
+  }
+  return resolveTimeoutMs(parsed);
 }
 
 /** Résout un agent selon la priorité flag > preset > default configuré. */

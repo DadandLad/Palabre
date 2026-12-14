@@ -8,7 +8,7 @@ import {
   listSessionCheckpoints,
   type SessionInventoryEntry
 } from "../sessionInventory.js";
-import { sessionCheckpointPath } from "../sessionCheckpoint.js";
+import { readSessionCheckpoint, sessionCheckpointPath } from "../sessionCheckpoint.js";
 import { optionalString, type CommandFlags } from "./shared.js";
 
 export const DEFAULT_SESSIONS_LIMIT = 20;
@@ -38,10 +38,42 @@ export async function runSessionsCommand(flags: CommandFlags, positionals: strin
     await printSessions(flags, messages);
     return;
   }
+  if (positionals[0] === "show") {
+    await showSession(flags, positionals.slice(1), messages);
+    return;
+  }
   if (positionals[0] !== "delete") {
     throw new Error(messages.sessions.unknownAction(positionals[0]!));
   }
   await deleteSession(flags, positionals.slice(1), messages);
+}
+
+async function showSession(flags: CommandFlags, ids: string[], messages: Messages): Promise<void> {
+  if (ids.length === 0) {
+    throw new Error(messages.sessions.showIdRequired);
+  }
+  if (ids.length > 1) {
+    throw new Error(messages.sessions.showTooManyIds);
+  }
+  const id = ids[0]!;
+  const checkpoint = await readSessionCheckpoint(process.cwd(), id);
+  const entries = checkpoint.transcript.map((message, index) => (
+    checkpoint.mode === "ask"
+      ? { response: index + 1, agent: message.agent, role: message.role, content: message.content, createdAt: message.createdAt }
+      : { turn: index + 1, agent: message.agent, role: message.role, content: message.content, createdAt: message.createdAt }
+  ));
+
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify({ v: 1, session: { ...checkpoint, entries } })}\n`);
+    return;
+  }
+
+  console.log(`${checkpoint.id} | ${checkpoint.status} | ${checkpoint.mode} | ${checkpoint.topic}`);
+  for (const entry of entries) {
+    const label = "turn" in entry ? `Turn ${entry.turn}` : `Response ${entry.response}`;
+    console.log(`\n[${label}] ${entry.agent} (${entry.role})`);
+    console.log(entry.content);
+  }
 }
 
 async function printSessions(flags: CommandFlags, messages: Messages): Promise<void> {
