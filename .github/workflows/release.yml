@@ -1,192 +1,28 @@
-# Publication d'une release GitHub
+# Release publishing is disabled on the DadandLad fork until this package
+# publishes independently (@dadandlad/palabre) and has its own docs/site targets.
+# Re-enable and retarget only after those exist. Do not restore JuReyms/* pushes.
 #
-# Se déclenche sur les tags de release stable ou de préversion.
-# Le script release_metadata.mjs exige vX.Y.Z[-suffixe] et la version exacte de package.json.
-# Préparer le bump sans tag dans une PR, la fusionner, puis taguer exactement
-# le commit courant de main et pousser uniquement ce tag.
-#
-# Procédure standard :
-#   pnpm version patch --no-git-tag-version   # stable : ou minor / major
-#   pnpm version 0.18.0-beta.1 --no-git-tag-version  # préversion
-#   # après fusion de la PR de release :
-#   git tag vX.Y.Z && git push origin vX.Y.Z
-#
-# Étapes du workflow :
-#   1. Checkout complet (fetch-depth: 0) pour que generate_release_notes
-#      puisse comparer les commits depuis le tag précédent
-#   2. Installation de pnpm et Node.js 22
-#   3. Vérification TypeScript, tests automatisés et compilation
-#   4. Empaquetage npm (pnpm pack → tarball .tgz dans le répertoire courant)
-#   5. Publication npm via Trusted Publishing (`latest` stable, `next` préversion)
-#   6. Création de la release GitHub avec :
-#      - le tarball en pièce jointe (installable via npm/pnpm directement)
-#      - les notes de release générées automatiquement depuis les commits
-#   7. Stable seulement : push de public/version.json dans palabre-web (branche dev)
-#   8. Stable seulement : création ou rappel d'une PR palabre-web dev → main
-#      → sa fusion manuelle déclenche le build Netlify de production
+# Previous upstream behaviour published to npm, created a GitHub Release, synced
+# JuReyms/palabre-web, and posted to Bluesky. Those steps are intentionally removed.
 
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Disabled stub; publishing is not active on this fork
+        required: false
+        type: string
 
 jobs:
-  release:
-    name: Build & publish release
+  release-disabled:
+    name: Release disabled on fork
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      # Nécessaire pour créer et écrire la release GitHub
-      contents: write
-      # Nécessaire pour npm Trusted Publishing / provenance
-      id-token: write
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-        with:
-          # Historique complet requis pour la génération des notes de release
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          package-manager-cache: false
-          registry-url: 'https://registry.npmjs.org'
-
-      # Lit la version de pnpm depuis le champ "packageManager" de package.json
-      # sans dépendre d'une action JavaScript séparée.
-      - name: Enable pnpm
+      - name: Explain disabled release
         run: |
-          corepack enable
-          corepack prepare pnpm@10.18.3 --activate
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Resolve release channel
-        id: release
-        run: node scripts/release_metadata.mjs --tag "${{ github.ref_name }}"
-
-      - name: Type check
-        run: pnpm check
-
-      - name: Test
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
-
-      - name: Pack
-        # Produit un tarball palabre-X.Y.Z.tgz dans le répertoire courant
-        # Installable avec : pnpm add --global ./palabre-X.Y.Z.tgz
-        run: pnpm pack
-
-      - name: Upgrade npm for trusted publishing
-        # npm Trusted Publishing requiert npm 11.5.1+ et Node 22.14+.
-        # Les images GitHub Node 22 peuvent encore embarquer npm 10.x.
-        run: |
-          npm install --global npm@^11.5.1
-          npm --version
-
-      - name: Publish to npm
-        # Utilise npm Trusted Publishing : pas de token npm stocké dans GitHub.
-        # Le package npm doit être configuré avec ce repository et ce workflow.
-        run: npm publish --access public --provenance --tag "${{ steps.release.outputs.npm_tag }}"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with:
-          files: '*.tgz'
-          name: ${{ steps.release.outputs.release_title }}
-          # Génère les notes depuis les commits entre ce tag et le précédent
-          generate_release_notes: true
-          prerelease: ${{ steps.release.outputs.prerelease }}
-          make_latest: ${{ steps.release.outputs.make_latest }}
-
-      - name: Generate changelog pages
-        if: steps.release.outputs.prerelease != 'true'
-        run: node scripts/sync_changelog.mjs
-
-      - name: Push version to palabre-web
-        if: steps.release.outputs.prerelease != 'true'
-        env:
-          TOKEN: ${{ secrets.DOCS_REPO_TOKEN }}
-        run: |
-          git clone https://x-access-token:${TOKEN}@github.com/JuReyms/palabre-web.git palabre-web
-          cd palabre-web
-          if git ls-remote --exit-code --heads origin dev >/dev/null 2>&1; then
-            git checkout -B dev origin/dev
-          else
-            git checkout -b dev
-          fi
-          echo '{ "tag_name": "${{ github.ref_name }}" }' > public/version.json
-          cp ../dist/content/fr/9.changelog.md content/fr/9.changelog.md
-          cp ../dist/content/en/9.changelog.md content/en/9.changelog.md
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/version.json content/fr/9.changelog.md content/en/9.changelog.md
-          if git diff --staged --quiet; then
-            echo "Release metadata already synchronized"
-          else
-            git commit -m "release : publier la version ${{ github.ref_name }}"
-            git push origin dev
-          fi
-      - name: Propose palabre-web production deployment
-        if: steps.release.outputs.prerelease != 'true'
-        env:
-          GH_TOKEN: ${{ secrets.DOCS_REPO_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          COMPARE_URL="https://github.com/JuReyms/palabre-web/compare/main...dev?expand=1"
-          WORKFLOW_URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          PR_URL="$(gh pr list \
-            --repo JuReyms/palabre-web \
-            --base main \
-            --head dev \
-            --state open \
-            --json url \
-            --jq '.[0].url // empty' 2>/dev/null || true)"
-
-          if [ -z "$PR_URL" ]; then
-            if PR_URL="$(gh pr create \
-              --repo JuReyms/palabre-web \
-              --base main \
-              --head dev \
-              --title "docs: deploy ${RELEASE_TAG} to production" \
-              --body "Proposition automatique après la publication de Palabre CLI ${RELEASE_TAG}. La fusion de dev vers main déclenchera le build Netlify de production. Workflow source : ${WORKFLOW_URL}" 2>pr-create.err)"; then
-              echo "Created production deployment PR: $PR_URL"
-            else
-              PR_URL="$COMPARE_URL"
-              # Garde l'erreur de gh visible : un droit manquant sur DOCS_REPO_TOKEN
-              # (Pull requests en écriture sur palabre-web) ne doit plus passer inaperçu.
-              PR_ERROR="$(tail -n 1 pr-create.err 2>/dev/null || true)"
-              echo "gh pr create failed:"
-              cat pr-create.err 2>/dev/null || true
-              echo "::warning title=palabre-web PR not created::Create the production deployment PR manually: $PR_URL (gh: ${PR_ERROR:-no error output}). For a permission error, grant DOCS_REPO_TOKEN Pull requests read and write on JuReyms/palabre-web."
-            fi
-          elif gh pr comment "$PR_URL" \
-            --body "Palabre CLI ${RELEASE_TAG} a été publiée. Cette PR dev vers main contient maintenant la version et le changelog correspondants. Workflow source : ${WORKFLOW_URL}"; then
-            echo "Reused production deployment PR: $PR_URL"
-          else
-            echo "::warning title=palabre-web PR reminder not posted::The production deployment PR is still available: $PR_URL"
-          fi
-
-          echo "::notice title=palabre-web production deployment pending::$PR_URL"
-          {
-            echo "### palabre-web production deployment"
-            echo ""
-            echo "La documentation ${RELEASE_TAG} est synchronisée sur dev."
-            echo "Fusionner la PR suivante pour déclencher Netlify en production : $PR_URL"
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Publish release summary to Bluesky
-        if: steps.release.outputs.prerelease != 'true'
-        env:
-          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
-          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
-        run: |
-          if [ -z "$BLUESKY_HANDLE" ] || [ -z "$BLUESKY_APP_PASSWORD" ]; then
-            echo "::warning::Bluesky secrets are not configured; skipping release post."
-            exit 0
-          fi
-          node scripts/post_release_bluesky.mjs --tag "${{ github.ref_name }}"
+          echo "::notice::Release workflow is disabled for the DadandLad Palabre fork (PAL-2)."
+          echo "npm publish, docs-site sync and social posts stay off until this fork has its own targets."
+          exit 0

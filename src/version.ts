@@ -1,26 +1,29 @@
-/** @file Version locale courante et dernière version publiée npm, pour `--version` et la notice de mise à jour TUI. */
+/** @file Local package version and latest published npm version for `--version` and the TUI update notice. */
 import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  getPackageIdentity,
+  isThisPackageName,
+  npmLatestUrl,
+  packageJsonPath
+} from "./packageIdentity.js";
 import { readBoundedJson } from "./http.js";
 
-/** Lit la version depuis `package.json` adjacent au bundle compilé. */
+/** Reads the version from package.json adjacent to the compiled bundle. */
 export async function getPackageVersion(): Promise<string> {
-  const packageJsonPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");
   try {
-    const raw = await readFile(packageJsonPath, "utf8");
+    const raw = await readFile(packageJsonPath(), "utf8");
     const packageJson = JSON.parse(raw) as { name?: string; version?: string };
-    if (packageJson.name === "palabre" && packageJson.version) {
+    if (isThisPackageName(packageJson.name) && packageJson.version) {
       return packageJson.version;
     }
   } catch {
-    // Une installation incomplète ne doit pas empêcher l'écriture d'un rapport.
+    // An incomplete install must not block writing a report.
   }
 
-  return "0.0.0";
+  return getPackageIdentity().version;
 }
 
-/** Compare deux versions semver simples `major.minor.patch`. */
+/** Compares two simple `major.minor.patch` semver versions. */
 export function compareSemver(left: string, right: string): number {
   const a = parseSemverParts(left);
   const b = parseSemverParts(right);
@@ -35,13 +38,16 @@ export function compareSemver(left: string, right: string): number {
   return 0;
 }
 
-/** Lit la dernière version publiée sur npm avec un plafond de 1 Mio. Retourne `undefined` si la lecture échoue. */
+/**
+ * Reads the latest published version from npm with a 1 MiB cap.
+ * Returns `undefined` when the read fails or the fork has not published yet.
+ */
 export async function getLatestPackageVersion(timeoutMs = 1_500): Promise<string | undefined> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch("https://registry.npmjs.org/palabre/latest", {
+    const response = await fetch(npmLatestUrl(), {
       signal: controller.signal,
       headers: {
         accept: "application/json"
