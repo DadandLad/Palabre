@@ -50,15 +50,16 @@ import { sanitizeTerminalText } from "./adapters/terminal.js";
 import { runPruneTrustCommand } from "./commands/pruneTrust.js";
 import { optionalString } from "./commands/shared.js";
 import { runTuiAgentsWizard, runTuiConfigLoop, runTuiRolesWizard, syncInteractiveDetectedAgents } from "./tuiController.js";
-import { parseInterfaceFlag, parseSessionModeFlag, resolveChatOptions, resolveRunOptions } from "./runOptions.js";
+import { parseInterfaceFlag, parseSessionModeFlag, parseTimeoutMsFlag, resolveChatOptions, resolveRunOptions } from "./runOptions.js";
 import { buildChatHandoffTopic, ChatSession } from "./chatSession.js";
 import { parseChatInputLine } from "./chatProtocol.js";
 import { classifyRuntimeError } from "./runtimeFailure.js";
 import { isDirectChatLaunch, shouldOpenTuiHome } from "./launchDispatch.js";
 import { runTuiChatSession } from "./tuiChat.js";
 import { activeConfiguredAgentNames, isRetiredAgentName } from "./agentRegistry.js";
+import { SessionCheckpointError } from "./sessionCheckpoint.js";
 import { createResumedSessionCheckpointRuntime, createSessionCheckpointRuntime } from "./sessionCheckpointRuntime.js";
-import { prepareSessionResume } from "./sessionResume.js";
+import { prepareSessionResume, ResumeValidationError } from "./sessionResume.js";
 import { startCliIdentity, type CliIdentity } from "./cliIdentity.js";
 import { skillRuntimeMessages } from "./messages/skillRuntime.js";
 
@@ -556,6 +557,7 @@ async function main(): Promise<void> {
       ? await createSessionCheckpointRuntime(config, configPath, options)
       : undefined;
     if (checkpointRuntime) {
+      options.checkpointId = checkpointRuntime.id;
       options.checkpointObserver = checkpointRuntime;
       await checkpointRuntime.start();
       renderer.notice(messages.resume.checkpointReady(checkpointRuntime.id));
@@ -639,6 +641,7 @@ async function runResumeCommand(flags: ParsedArgs["flags"], id: string): Promise
     ollamaUrl: optionalString(flags["ollama-url"]),
     pullModels: Boolean(flags["pull-models"]),
     plainOutput: Boolean(flags.plain || flags.terminal),
+    timeoutMs: parseTimeoutMsFlag(flags["timeout-ms"]),
     signal: debateAbortSignal()
   });
   const { checkpoint, config, options, messages } = prepared;
@@ -724,7 +727,7 @@ async function ensureImplicitProjectConfigTrusted(parsed: ParsedArgs, messages: 
   }
 
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error(messages.common.configTrustRequired(path.resolve(configPath)));
+    throw new ResumeValidationError("config_untrusted", messages.common.configTrustRequired(path.resolve(configPath)));
   }
 
   const { createInterface } = await import("node:readline/promises");
@@ -732,7 +735,7 @@ async function ensureImplicitProjectConfigTrusted(parsed: ParsedArgs, messages: 
   try {
     const answer = (await prompt.question(messages.common.configTrustPrompt(path.resolve(configPath)))).trim().toLowerCase();
     if (!["o", "oui", "y", "yes"].includes(answer)) {
-      throw new Error(messages.common.configTrustDeclined(path.resolve(configPath)));
+      throw new ResumeValidationError("config_untrusted", messages.common.configTrustDeclined(path.resolve(configPath)));
     }
     await trustConfig(configPath);
     console.log(messages.common.configTrusted(path.resolve(configPath)));
@@ -1327,11 +1330,33 @@ function formatRuntimeError(error: unknown, messages: Messages): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function wantsNdjsonPreRunError(args: readonly string[]): boolean {
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--renderer" && args[i + 1] === "ndjson") return true;
+    if (arg === "--renderer=ndjson") return true;
+  }
+  return false;
+}
+
+function preRunErrorCode(error: unknown): string {
+  if (error instanceof ResumeValidationError) return error.code;
+  if (error instanceof SessionCheckpointError) {
+    return error.kind === "unsupported-version" ? "unsupported_version" : "invalid_checkpoint";
+  }
+  return "pre_run_error";
+}
+
 main().catch((error: unknown) => {
-  const language = safeStartupLanguage(process.argv.slice(2));
+  const rawArgs = process.argv.slice(2);
+  const language = safeStartupLanguage(rawArgs);
   const messages = createTranslator(language);
   const message = formatRuntimeError(error, messages);
-  console.error(`${messages.common.errorPrefix}: ${message}`);
+  if (wantsNdjsonPreRunError(rawArgs)) {
+    process.stdout.write(`${JSON.stringify({ v: 1, type: "error", code: preRunErrorCode(error), message })}\n`);
+  } else {
+    console.error(`${messages.common.errorPrefix}: ${message}`);
+  }
   process.exitCode = 1;
 }).finally(() => { cliIdentity?.dispose(); });
 

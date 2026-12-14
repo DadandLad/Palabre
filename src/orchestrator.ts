@@ -59,8 +59,8 @@ export async function runDebate(
   ]);
 
   const agents = [
-    createAgent(options.agentA, agentAConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity }),
-    createAgent(options.agentB, agentBConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity })
+    createAgent(options.agentA, agentAConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity, timeoutMs: options.timeoutMs }),
+    createAgent(options.agentB, agentBConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity, timeoutMs: options.timeoutMs })
   ];
 
   const transcript: DebateMessage[] = [...(options.resume?.transcript ?? [])];
@@ -175,7 +175,7 @@ export async function runAsk(
     type: agentConfig.type
   })));
 
-  const agents = agentEntries.map(([name, agentConfig]) => createAgent(name, agentConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity }));
+  const agents = agentEntries.map(([name, agentConfig]) => createAgent(name, agentConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity, timeoutMs: options.timeoutMs }));
   const transcript: DebateMessage[] = [...(options.resume?.transcript ?? [])];
   const firstAgentIndex = options.resume?.phase === "summary" ? agents.length : transcript.length;
 
@@ -406,7 +406,7 @@ async function generateSummary(
     throw new Error(messages.orchestrator.unknownSummaryAgent(summaryAgentName));
   }
 
-  const summaryAgent = createAgent(summaryAgentName, summaryConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity });
+  const summaryAgent = createAgent(summaryAgentName, summaryConfig, { ollamaUrl: options.ollamaUrl, configIdentity: options.configIdentity, timeoutMs: options.timeoutMs });
   const role = SUMMARY_ROLE;
 
   renderer?.summaryStart(summaryAgent.name, role);

@@ -8,6 +8,18 @@ Toutes les evolutions notables de Palabre CLI sont consignees ici. Format inspir
 
 - Skill révision 18 : Palabre Direct en texte brut vers Mausbot avec sa CLI native. Parcours Relay documentés de Mausbot vers un chat Codex ouvert ou une nouvelle conversation Claude Code (Refs #283).
 
+## [0.24.0] - 2026-12-14
+
+First DadandLad fork release with the PAL-10 resume contracts. Every change is an additive v1 field or a new opt-in flag.
+
+### Added
+
+- NDJSON `start` event: `checkpointId` (string, or `null` without `--checkpoint`), on both `run`/`ask` and `resume`.
+- Errors before the run starts under `--renderer ndjson`: `{"v":1,"type":"error","code":...,"message":...}` on stdout, exit `1`. Codes: `config_missing`, `config_changed`, `config_untrusted`, `context_changed`, `already_completed`, `invalid_checkpoint`, `unsupported_version`, `missing_agent`, `pre_run_error`.
+- `palabre sessions show <id> --json`: `{ v: 1, session }` with 1-indexed `entries` (`turn` for Debate, `response` for Ask) for transcript hydration.
+- `--timeout-ms <ms>` on `run`, `ask` and `resume`: overrides adapter wall-clock timeouts in memory, without changing `palabre.config.json` or its SHA-256 approval.
+- `packages/vscode/`: the `dadandlad.palabre` Cursor/VS Code extension with checkpointed Debate/Ask and Resume on error. Not part of the npm package.
+
 ## [0.23.0] - 2026-12-04
 
 <!-- social: Palabre 0.23.0 introduces Palabre Direct for OpenBot, optional GitHub tracking for Relay, and clearer diagnostics for failed exchanges. -->

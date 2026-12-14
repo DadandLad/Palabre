@@ -49,6 +49,7 @@ export class NdjsonRenderer implements DebateRenderer {
         : null,
       earlyStop: options.earlyStopOnAgreement,
       filesCount: options.files.length,
+      checkpointId: options.checkpointId ?? null,
       session: {
         startedAt: options.session.startedAt,
         localDate: options.session.localDate,

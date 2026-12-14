@@ -8,6 +8,8 @@ export interface SessionsMessages {
   complete: string;
   resumeCommand(id: string): string;
   unknownAction(action: string): string;
+  showIdRequired: string;
+  showTooManyIds: string;
   deleteIdRequired: string;
   deleteTooManyIds: string;
   deleteTarget(filePath: string): string;
@@ -26,7 +28,9 @@ export const sessionsMessages: Record<Language, SessionsMessages> = {
     nextPhase: (phase) => `prochaine phase : ${phase}`,
     complete: "terminée",
     resumeCommand: (id) => `palabre resume ${id}`,
-    unknownAction: (action) => `Action sessions inconnue : ${action}. Utilise palabre sessions ou palabre sessions delete <session-id>.`,
+    unknownAction: (action) => `Action sessions inconnue : ${action}. Utilise palabre sessions, palabre sessions show <session-id> ou palabre sessions delete <session-id>.`,
+    showIdRequired: "Indique l'identifiant à afficher : palabre sessions show <session-id>.",
+    showTooManyIds: "L'affichage accepte un seul identifiant de session.",
     deleteIdRequired: "Indique l'identifiant à supprimer : palabre sessions delete <session-id>.",
     deleteTooManyIds: "La suppression accepte un seul identifiant de session.",
     deleteTarget: (filePath) => `Checkpoint ciblé : ${filePath}`,
@@ -43,7 +47,9 @@ export const sessionsMessages: Record<Language, SessionsMessages> = {
     nextPhase: (phase) => `next phase: ${phase}`,
     complete: "complete",
     resumeCommand: (id) => `palabre resume ${id}`,
-    unknownAction: (action) => `Unknown sessions action: ${action}. Use palabre sessions or palabre sessions delete <session-id>.`,
+    unknownAction: (action) => `Unknown sessions action: ${action}. Use palabre sessions, palabre sessions show <session-id>, or palabre sessions delete <session-id>.`,
+    showIdRequired: "Provide the id to show: palabre sessions show <session-id>.",
+    showTooManyIds: "Show accepts exactly one session id.",
     deleteIdRequired: "Provide the id to delete: palabre sessions delete <session-id>.",
     deleteTooManyIds: "Delete accepts exactly one session id.",
     deleteTarget: (filePath) => `Target checkpoint: ${filePath}`,

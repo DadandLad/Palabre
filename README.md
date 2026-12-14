@@ -164,6 +164,6 @@ Full documentation: **[palab.re](https://palab.re/en)** — [Relay](https://pala
 
 For agents: operating instructions in [`skills/palabre/SKILL.md`](./skills/palabre/SKILL.md).
 
-[VS Code extension](https://marketplace.visualstudio.com/items?itemName=JuReyms.palabre-vscode): Debate, Ask and Chat from a sidebar. [Integration contracts](https://palab.re/en/integrations/ndjson): JSON/NDJSON for other clients.
+[Cursor / VS Code extension](packages/vscode/) (`dadandlad.palabre`): Debate and Ask with checkpoints and Resume on error; [build and sideload](packages/vscode/docs/sideloading.md). [Integration contracts](https://palab.re/en/integrations/ndjson): JSON/NDJSON for other clients.
 
 [Contributing and local development](./AGENTS.md) · [Changelog](./CHANGELOG.md) · [Roadmap](https://palab.re/en/roadmap) · [MIT license](./LICENSE)

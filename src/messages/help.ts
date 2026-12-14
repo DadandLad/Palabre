@@ -250,6 +250,7 @@ Options :
   --renderer <rendu>          auto, pretty, plain, tui ou ndjson
   --ollama-url <url>          surcharge l'adresse Ollama pour les appels repris
   --pull-models               autorise le téléchargement d'un modèle Ollama manquant
+  --timeout-ms <ms>           délai maximal par appel d'agent, en mémoire (la config reste approuvée)
 `,
   relay: `
 Transmet un message à une conversation précise et renvoie sa réponse ; PALABRE choisit le mode.
@@ -555,10 +556,11 @@ Effets :
   persisted-no-reply et unknown déconseillent de renvoyer sans vérification.
 `,
   sessions: `
-Liste les checkpoints du dossier courant ou en supprime un explicitement.
+Liste les checkpoints du dossier courant, en affiche un ou en supprime un explicitement.
 
 Utilisation :
   palabre sessions [flags]
+  palabre sessions show <id-session> [--json]
   palabre sessions delete <id-session> [flags]
 
 Options :
@@ -599,6 +601,7 @@ Contexte et modèles :
   --model-a <modèle>          modèle brut de A ; --model-b <modèle> : modèle de B
   --ollama-url <url>          adresse Ollama pour cette session
   --pull-models               autorise le téléchargement d'un modèle Ollama manquant
+  --timeout-ms <ms>           délai maximal par appel d'agent, en mémoire (la config reste approuvée)
 Budget partagé entre --files et --context ; --context ignore les fichiers exclus,
 binaires ou trop grands avec avertissements. --files refuse les entrées invalides.
 Les modèles sont ceux des agents configurés, sauf remplacement explicite.
@@ -656,6 +659,7 @@ Options :
   --context <chemins...>      fichiers ou dossiers à parcourir avec limites et exclusions
   --ollama-url <url>          adresse Ollama pour cette conversation
   --pull-models               autorise le téléchargement d'un modèle Ollama manquant
+  --timeout-ms <ms>           délai maximal par appel d'agent, en mémoire (la config reste approuvée)
   --tui                       force l'interface TUI
   --terminal                  force le rendu terminal brut (--plain et --no-tui : alias)
   --renderer <rendu>          auto, pretty, plain, tui ou ndjson ; --json : flux NDJSON
@@ -688,6 +692,7 @@ Options :
   --no-summary                désactive la synthèse
   --ollama-url <url>          adresse Ollama pour cette conversation
   --pull-models               autorise le téléchargement d'un modèle Ollama manquant
+  --timeout-ms <ms>           délai maximal par appel d'agent, en mémoire (la config reste approuvée)
   --tui                       force l'interface TUI
   --terminal                  force le rendu terminal brut (--plain et --no-tui : alias)
   --renderer <rendu>          auto, pretty, plain, tui ou ndjson ; --json : flux NDJSON
@@ -938,6 +943,7 @@ Flags:
   --renderer <kind>           auto, pretty, plain, tui, or ndjson
   --ollama-url <url>          overrides the Ollama address for resumed calls
   --pull-models               allows downloading a missing Ollama model
+  --timeout-ms <ms>           wall-clock limit per agent call, in memory (config stays approved)
 `,
   relay: `
 Sends one message to a specific conversation and returns its reply; PALABRE chooses the mode.
@@ -1240,10 +1246,11 @@ Effects:
   persisted-no-reply and unknown advise against resending without checking.
 `,
   sessions: `
-Lists checkpoints in the current directory or explicitly deletes one.
+Lists checkpoints in the current directory, shows one, or explicitly deletes one.
 
 Usage:
   palabre sessions [flags]
+  palabre sessions show <session-id> [--json]
   palabre sessions delete <session-id> [flags]
 
 Flags:
@@ -1284,6 +1291,7 @@ Context and models:
   --model-a <model>           raw model for A; --model-b <model>: model for B
   --ollama-url <url>          Ollama address for this session
   --pull-models               allows downloading a missing Ollama model
+  --timeout-ms <ms>           wall-clock limit per agent call, in memory (config stays approved)
 Shared budget for --files and --context; --context skips excluded, binary or
 oversized files with warnings. --files rejects invalid inputs.
 Models come from the configured agents unless explicitly overridden.
@@ -1342,6 +1350,7 @@ Flags:
   --context <paths...>        files or folders to scan with limits and exclusions
   --ollama-url <url>          Ollama address for this conversation
   --pull-models               allows downloading a missing Ollama model
+  --timeout-ms <ms>           wall-clock limit per agent call, in memory (config stays approved)
   --tui                       forces the TUI interface
   --terminal                  forces raw terminal rendering (--plain and --no-tui: aliases)
   --renderer <kind>           auto, pretty, plain, tui or ndjson; --json: NDJSON stream
@@ -1374,6 +1383,7 @@ Flags:
   --no-summary                disables the summary
   --ollama-url <url>          Ollama address for this conversation
   --pull-models               allows downloading a missing Ollama model
+  --timeout-ms <ms>           wall-clock limit per agent call, in memory (config stays approved)
   --tui                       forces the TUI interface
   --terminal                  forces raw terminal rendering (--plain and --no-tui: aliases)
   --renderer <kind>           auto, pretty, plain, tui or ndjson; --json: NDJSON stream
