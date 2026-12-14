@@ -106,7 +106,7 @@ The [reading and migration plan](docs/dev/README.md) maps moved sections. [Older
 
 - Write for humans and agents: clear help/errors, exact cause and next step, a copyable command that owns the action. CLI help and errors must suffice even without the installed skill. Prefer a command with confirmation over hand-editing JSON/registry; no needless jargon.
 - A behaviour change updates in the same PR: CLI help, English guides and `skills/palabre`, plus the relevant development contracts. The README is an entry door, not an exhaustive reference. French guide pages remain until PAL-5 removes them; prefer English for new work.
-- Pages under `docs/guide/en` (and `fr` until removed) use explicit frontmatter `title` + `description`, no H1, with links to final site routes. Docs sync to upstream `palabre-web` is disabled on this fork.
+- Pages under `docs/guide/en` use explicit frontmatter `title` + `description`, no H1, with links to final site routes. The French guide tree was removed (PAL-5). Docs sync to upstream `palabre-web` is disabled on this fork.
 - **Installed skill copies**: only via an explicitly confirmed `palabre update` or `palabre skill --sync/--install` plan. Source: the running/newly installed package, never the cwd, a Git branch, or GitHub. Backups and junctions preserved; remind reload in release notes.
 - `docs/dev/` holds contract detail. Do not grow this entry point with issue journals; archive old qualifications and link evidence. Keep reading routes and links when moving material.
 - `docs/roadmap.md` stays a local unversioned roadmap; `docs/notes.md` holds the maintainer's personal ideas, not the project roadmap.

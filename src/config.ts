@@ -64,7 +64,7 @@ const VIBE_SAFE_ARGS = [
 
 /** Configuration complète écrite lors d'une initialisation, avant adaptation à la découverte locale. */
 export const exampleConfig: PalabreConfig = {
-  language: "fr",
+  language: "en",
   outputDir: DEFAULT_OUTPUT_DIR,
   defaults: {
     interface: "tui",

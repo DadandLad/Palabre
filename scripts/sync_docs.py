@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Sync localized docs/guide pages to the Nuxt Content tree used by palabre-web.
+"""Sync docs/guide pages to the Nuxt Content tree (disabled for JuReyms targets on this fork).
 
 Source pages already use the same Markdown/frontmatter format as the docs site.
-French pages live in docs/guide/fr/** and map to content/fr/**.
-English pages live in docs/guide/en/** and map to content/en/**.
-This script validates the required frontmatter and copies pages to their
-numbered Nuxt Content destinations.
+This DadandLad fork keeps English pages only under docs/guide/en/** (PAL-5).
+French docs/guide/fr was removed. The script still understands language folders
+if present, but only English content is maintained here.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ ROUTE_MAP = {
     "troubleshooting.md": "7.troubleshooting.md",
     "roadmap.md": "8.roadmap.md",
 }
-LOCALES = ("fr", "en")
+LOCALES = ("en",)
 FRONTMATTER_RE = re.compile(r"^---\n(?P<meta>.*?)\n---\n", re.DOTALL)
 
 
