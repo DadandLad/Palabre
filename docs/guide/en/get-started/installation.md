@@ -47,7 +47,7 @@ palabre --help
 This section is for people who want to test Palabre from the Git repository. It requires `pnpm`.
 
 ```bash
-git clone https://github.com/JuReyms/Palabre.git
+git clone https://github.com/DadandLad/Palabre.git
 cd Palabre
 pnpm install
 pnpm build

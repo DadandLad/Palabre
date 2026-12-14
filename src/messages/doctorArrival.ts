@@ -1,5 +1,8 @@
-/** @file Messages d'arrivée sur une machine : constats, limites et actions laissées au propriétaire. */
+/** @file Arrival messages on a machine: findings, limits, and actions left to the owner. */
 import type { Language } from "../types.js";
+import { getProjectUrls } from "../packageIdentity.js";
+
+const projectUrls = getProjectUrls();
 
 /** Les commandes d'action sont citées par l'appelant, jamais exécutées par ces messages. */
 export interface DoctorArrivalMessages {
@@ -34,7 +37,7 @@ export const doctorArrivalMessages: Record<Language, DoctorArrivalMessages> = {
     skillPresent: paths => `Skill PALABRE repéré (${paths}). Le chargement dans l'agent reste à vérifier.`,
     skillCurrent: directory => `Skill identique aux fichiers livrés par cette CLI, fins de ligne normalisées (${directory}).`,
     skillDifferent: (directory, unreadable) => `Skill ${unreadable ? "non vérifié (copie ou source illisible)" : "différent de cette CLI, ancien ou personnalisé"} (${directory}). Le propriétaire examine le plan : palabre skill --sync. Sauvegarde avant remplacement ; aucune mise à jour silencieuse.`,
-    duplicateInstallations: (command, paths, inspect) => `${command} : plusieurs emplacements dans PATH (${paths}), premier affiché en tête ; un chemin absolu configuré garde priorité. Action : ${inspect}. Ne rien désinstaller automatiquement ; versions et diagnostic complet : https://github.com/JuReyms/Palabre/issues/153.`
+    duplicateInstallations: (command, paths, inspect) => `${command} : plusieurs emplacements dans PATH (${paths}), premier affiché en tête ; un chemin absolu configuré garde priorité. Action : ${inspect}. Ne rien désinstaller automatiquement ; versions et diagnostic complet : ${projectUrls.issueUrl(153)}.`
   },
   en: {
     configTrusted: "Configuration approved for its current contents.",
@@ -49,6 +52,6 @@ export const doctorArrivalMessages: Record<Language, DoctorArrivalMessages> = {
     skillPresent: paths => `PALABRE skill found (${paths}). Loading in the agent remains unverified.`,
     skillCurrent: directory => `Skill matches this CLI's bundled files, with normalized line endings (${directory}).`,
     skillDifferent: (directory, unreadable) => `Skill ${unreadable ? "not verified (unreadable copy or source)" : "differs from this CLI, old or customized"} (${directory}). The owner inspects the plan: palabre skill --sync. Backup before replacement; no silent update.`,
-    duplicateInstallations: (command, paths, inspect) => `${command}: several PATH locations (${paths}), first listed first; an absolute configured path still takes priority. Action: ${inspect}. Do not uninstall anything automatically; versions and full diagnostics: https://github.com/JuReyms/Palabre/issues/153.`
+    duplicateInstallations: (command, paths, inspect) => `${command}: several PATH locations (${paths}), first listed first; an absolute configured path still takes priority. Action: ${inspect}. Do not uninstall anything automatically; versions and full diagnostics: ${projectUrls.issueUrl(153)}.`
   }
 };

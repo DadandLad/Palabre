@@ -12,6 +12,7 @@ import type { ToolDiscovery } from "../discovery.js";
 import { sanitizeTerminalText } from "../adapters/terminal.js";
 import { isRetiredAgentName } from "../agentRegistry.js";
 import { listAgentsWithAvailability } from "../presets.js";
+import { getProjectUrls } from "../packageIdentity.js";
 import { formatUpdateStep, hasAvailableUpdate, updatesCli, type UpdateInfo } from "../update.js";
 import {
   accent,
@@ -141,9 +142,9 @@ export function renderTuiUpdate(info: UpdateInfo, messages: Messages): void {
       return index === 0 ? `${accent(messages.tui.updateAction)}${separator}${command}` : `  ${command}`;
     })
     : [];
-  const notes = info.channel === "source" || !info.latestVersion
+  const notes = info.channel === "source" || !info.latestVersion || !latestVersion
     ? undefined
-    : `${accent(messages.tui.updateNotes)}${separator}${terminalLink(`v${latestVersion}`, `https://github.com/JuReyms/Palabre/releases/tag/v${latestVersion}`)}`;
+    : `${accent(messages.tui.updateNotes)}${separator}${terminalLink(`v${latestVersion}`, getProjectUrls().releaseTagUrl(latestVersion))}`;
   process.stdout.write([
     "",
     ...padBlock([brandHeader(messages.tui.updateTitle)]),

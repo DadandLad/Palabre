@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
   getPackageIdentity,
+  getProjectUrls,
   globalPackageDirName,
   npmInstallSpec,
   npmLatestUrl,
@@ -33,6 +34,16 @@ test("npm latest URL and install specs derive from package.json name", () => {
   assert.equal(npmInstallSpec(name, "0.23.0"), "@dadandlad/palabre@0.23.0");
   assert.ok(!npmInstallSpec(name, "0.23.0").startsWith("palabre@"));
   assert.equal(globalPackageDirName(name), "@dadandlad/palabre");
+});
+
+test("project URLs derive from package.json and are not JuReyms", () => {
+  resetPackageIdentityCache();
+  const urls = getProjectUrls();
+  assert.equal(urls.repositoryUrl, "https://github.com/DadandLad/Palabre");
+  assert.equal(urls.issuesUrl, "https://github.com/DadandLad/Palabre/issues");
+  assert.equal(urls.issueUrl(128), "https://github.com/DadandLad/Palabre/issues/128");
+  assert.equal(urls.releaseTagUrl("0.23.0"), "https://github.com/DadandLad/Palabre/releases/tag/v0.23.0");
+  assert.doesNotMatch(urls.repositoryUrl, /JuReyms/);
 });
 
 test("createUpdatePlan never installs bare palabre and needs a resolved version", () => {
