@@ -23,8 +23,12 @@ export type AgentTier = "primary" | "premium" | "local";
 /** Mode de transmission du prompt au processus CLI. `stdin` pipe le prompt ; `argument` le passe en argument positionnel. */
 export type CliPromptMode = "stdin" | "argument";
 
-/** Langue de l'interface Palabre. Distincte de la future langue demandée aux agents pour le débat. */
-export type Language = "fr" | "en";
+/**
+ * Interface language type.
+ * This fork serves English only at runtime (PAL-5); `fr` remains in the type so
+ * legacy config/fixtures still type-check, but `parseLanguage` rejects selecting it.
+ */
+export type Language = "en" | "fr";
 
 /** Mode d'orchestration d'une session Palabre. */
 export type PalabreMode = "chat" | "debate" | "ask";

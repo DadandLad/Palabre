@@ -57,8 +57,13 @@ export interface Messages {
   update: UpdateMessages;
 }
 
-/** Construit le dictionnaire `Messages` pour `language`, en assemblant chaque domaine indépendamment. */
-export function createTranslator(language: Language): Messages {
+/**
+ * Builds the `Messages` dictionary.
+ * This fork always serves English (PAL-5), regardless of the requested language argument.
+ * Callers should resolve language through `parseLanguage`/`resolveLanguage`, which reject `fr`.
+ */
+export function createTranslator(_language: Language = "en"): Messages {
+  const language: Language = "en";
   return {
     adapterErrors: adapterErrorMessages[language],
     agents: agentsMessages[language],
