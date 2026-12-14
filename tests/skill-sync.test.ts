@@ -118,7 +118,7 @@ test("update disponible : copie illisible ignorée et intacte, avertissement aff
     getInfo: async () => info, write: report => { reports.push(report); },
     apply: (plan, messages) => applyUpdate(plan, messages, { verify: verifiedUpdate, run: async () => {
       installs++;
-      writeFileSync(path.join(projectRoot, "package.json"), JSON.stringify({ name: "palabre", version: "0.19.0" }));
+      writeFileSync(path.join(projectRoot, "package.json"), JSON.stringify({ name: "@dadandlad/palabre", version: "0.19.0" }));
       skill(options.source, "updated package");
     } })
   });
@@ -148,7 +148,7 @@ test("CLI mise à jour puis skill incomplet : erreur limitée au skill avec la c
     const projectRoot = path.dirname(path.dirname(options.source));
     const info: UpdateInfo = { version: "0.18.0", latestVersion: "0.19.0", channel: "npm-global", sourceCheckout: false, projectRoot, steps: createUpdatePlan("npm-global", "0.19.0"), skills: planSkillSync(options) };
     await assert.rejects(applyUpdate(info, createTranslator(language), { verify: verifiedUpdate, run: async () => {
-      writeFileSync(path.join(projectRoot, "package.json"), JSON.stringify({ name: "palabre", version: "0.19.0" }));
+      writeFileSync(path.join(projectRoot, "package.json"), JSON.stringify({ name: "@dadandlad/palabre", version: "0.19.0" }));
       rmSync(path.join(options.source, "references", "relay.md"));
     } }), error => {
       assert.ok(error instanceof Error);
@@ -181,7 +181,7 @@ test("update recharge le skill du nouveau paquet après le processus d'installat
   await applyUpdate(info, createTranslator("fr"), { verify: verifiedUpdate, run: async step => {
     calls.push(step.command);
     skill(path.join(stableRoot, "skills", "palabre"), "next version");
-    writeFileSync(path.join(stableRoot, "package.json"), JSON.stringify({ name: "palabre", version: "0.19.0" }));
+    writeFileSync(path.join(stableRoot, "package.json"), JSON.stringify({ name: "@dadandlad/palabre", version: "0.19.0" }));
   } });
   assert.deepEqual(calls, ["pnpm"]);
   assert.equal(readFileSync(path.join(target, "SKILL.md"), "utf8"), "next version");

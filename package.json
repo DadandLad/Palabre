@@ -1,17 +1,17 @@
 {
-  "name": "palabre",
+  "name": "@dadandlad/palabre",
   "version": "0.23.0",
   "description": "CLI orchestrator for multi-agent AI debates and decision-making with Codex, Claude Code, OpenCode, Vibe, and Ollama.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.18.3",
-  "homepage": "https://palab.re",
+  "homepage": "https://github.com/DadandLad/Palabre",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JuReyms/Palabre.git"
+    "url": "git+https://github.com/DadandLad/Palabre.git"
   },
   "bugs": {
-    "url": "https://github.com/JuReyms/Palabre/issues"
+    "url": "https://github.com/DadandLad/Palabre/issues"
   },
   "keywords": [
     "ai",

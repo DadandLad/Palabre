@@ -20,8 +20,12 @@ import {
 test("detectInstallationChannel matches only the exact global package root", () => {
   const root = path.join("C:", "Users", "test", "AppData", "Local", "pnpm", "global", "5", "node_modules");
   assert.equal(
-    detectInstallationChannel(path.join(root, "palabre"), { "pnpm-global": [root] }),
+    detectInstallationChannel(path.join(root, "@dadandlad/palabre"), { "pnpm-global": [root] }),
     "pnpm-global"
+  );
+  assert.equal(
+    detectInstallationChannel(path.join(root, "palabre"), { "pnpm-global": [root] }),
+    "unknown"
   );
   assert.equal(
     detectInstallationChannel(path.join(root, "other-package"), { "pnpm-global": [root] }),
@@ -64,19 +68,21 @@ test("Windows : update refuse le premier shim inconnu et lance directement le sh
 });
 
 test("createUpdatePlan preserves each package manager syntax and pins the resolved release", () => {
+  const spec = "@dadandlad/palabre@0.17.0";
   assert.deepEqual(createUpdatePlan("npm-global", "0.17.0"), [
-    { command: "npm", args: ["install", "--global", "palabre@0.17.0"] }
+    { command: "npm", args: ["install", "--global", spec] }
   ]);
   assert.deepEqual(createUpdatePlan("pnpm-global", "0.17.0"), [
-    { command: "pnpm", args: ["add", "--global", "palabre@0.17.0"] }
+    { command: "pnpm", args: ["add", "--global", spec] }
   ]);
   assert.deepEqual(createUpdatePlan("yarn-global", "0.17.0"), [
-    { command: "yarn", args: ["global", "add", "palabre@0.17.0"] }
+    { command: "yarn", args: ["global", "add", spec] }
   ]);
   assert.deepEqual(createUpdatePlan("bun-global", "0.17.0"), [
-    { command: "bun", args: ["add", "--global", "palabre@0.17.0"] }
+    { command: "bun", args: ["add", "--global", spec] }
   ]);
   assert.deepEqual(createUpdatePlan("unknown", "0.17.0"), []);
+  assert.deepEqual(createUpdatePlan("npm-global"), []);
 });
 
 test("source updates keep the existing explicit checkout workflow", () => {
@@ -105,8 +111,8 @@ test("update availability never authorizes an ambiguous install", () => {
 
 test("formatUpdateStep keeps commands readable without shell interpolation", () => {
   assert.equal(
-    formatUpdateStep({ command: "pnpm", args: ["add", "--global", "palabre@0.17.0"] }),
-    "pnpm add --global palabre@0.17.0"
+    formatUpdateStep({ command: "pnpm", args: ["add", "--global", "@dadandlad/palabre@0.17.0"] }),
+    "pnpm add --global @dadandlad/palabre@0.17.0"
   );
   assert.equal(formatUpdateStep({ command: "git", args: ["-C", "C:\\a folder", "pull"] }), 'git -C "C:\\a folder" pull');
 });

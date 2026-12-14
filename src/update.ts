@@ -1,4 +1,4 @@
-/** @file Détection sûre des installations Palabre et plans de mise à jour structurés. */
+/** @file Safe Palabre installation detection and structured update plans. */
 import { verifyUpdatedCommand, type UpdateVerification } from "./updateVerification.js";
 import { spawn } from "node:child_process";
 import { access, realpath, readFile } from "node:fs/promises";
@@ -8,6 +8,12 @@ import { fileURLToPath } from "node:url";
 import type { Messages } from "./messages/index.js";
 import { isWindowsAppsExecutionAlias, resolveExecutablePath } from "./exec.js";
 import { directNpmShimLaunch, withShimNodePath } from "./npmShim.js";
+import {
+  getPackageIdentity,
+  globalPackageDirName,
+  isThisPackageName,
+  npmInstallSpec
+} from "./packageIdentity.js";
 import { getLatestPackageVersion, compareSemver } from "./version.js";
 import { applySkillSync, assertSkillPlanUnchanged, planSkillSync, SkillSyncError, type SkillSyncPlan } from "./skillSync.js";
 
@@ -71,8 +77,9 @@ export async function getUpdateInfo(version: string): Promise<UpdateInfo> {
   let skillPackageRoot = projectRoot;
   if (channel !== "source" && channel !== "unknown") {
     const physical = await canonicalPath(projectRoot);
+    const packageDir = globalPackageDirName();
     for (const root of roots[channel] ?? []) {
-      const candidate = path.join(root, "palabre");
+      const candidate = path.join(root, packageDir);
       if (await canonicalPath(candidate) === physical) { skillPackageRoot = candidate; break; }
     }
   }
@@ -95,13 +102,14 @@ export async function getUpdateInfo(version: string): Promise<UpdateInfo> {
  */
 export function detectInstallationChannel(projectRoot: string, roots: GlobalInstallRoots): InstallationChannel {
   const packageRoot = normalizePath(projectRoot);
+  const packageDir = globalPackageDirName();
   const channels: Array<Exclude<InstallationChannel, "source" | "unknown">> = [
     "pnpm-global", "npm-global", "yarn-global", "bun-global"
   ];
 
   for (const channel of channels) {
     for (const root of roots[channel] ?? []) {
-      if (pathsEqual(packageRoot, path.join(root, "palabre"))) {
+      if (pathsEqual(packageRoot, path.join(root, packageDir))) {
         return channel;
       }
     }
@@ -122,12 +130,13 @@ async function detectResolvedInstallationChannel(projectRoot: string, roots: Glo
   const canonicalProjectRoot = await canonicalPath(projectRoot);
   if (!canonicalProjectRoot) return "unknown";
 
+  const packageDir = globalPackageDirName();
   const channels: Array<Exclude<InstallationChannel, "source" | "unknown">> = [
     "pnpm-global", "npm-global", "yarn-global", "bun-global"
   ];
   for (const channel of channels) {
     for (const root of roots[channel] ?? []) {
-      const canonicalCandidate = await canonicalPath(path.join(root, "palabre"));
+      const canonicalCandidate = await canonicalPath(path.join(root, packageDir));
       if (canonicalCandidate === canonicalProjectRoot) return channel;
     }
   }
@@ -135,8 +144,12 @@ async function detectResolvedInstallationChannel(projectRoot: string, roots: Glo
   return "unknown";
 }
 
-/** Crée les étapes d'update correspondant au canal détecté. Une provenance inconnue n'a pas de plan. */
-export function createUpdatePlan(channel: InstallationChannel, latestVersion?: string): UpdateStep[] {
+/**
+ * Builds update steps for the detected channel.
+ * Global channels require a resolved npm version from this package's own name;
+ * until the fork publishes, missing latest yields an empty plan (never upstream `palabre`).
+ */
+export function createUpdatePlan(channel: InstallationChannel, latestVersion?: string, packageName = getPackageIdentity().name): UpdateStep[] {
   if (channel === "source") {
     return [
       { command: "git", args: ["pull", "--ff-only"] },
@@ -146,7 +159,11 @@ export function createUpdatePlan(channel: InstallationChannel, latestVersion?: s
     ];
   }
 
-  const packageSpec = `palabre@${latestVersion ?? "latest"}`;
+  if (!latestVersion) {
+    return [];
+  }
+
+  const packageSpec = npmInstallSpec(packageName, latestVersion);
   switch (channel) {
     case "npm-global": return [{ command: "npm", args: ["install", "--global", packageSpec] }];
     case "pnpm-global": return [{ command: "pnpm", args: ["add", "--global", packageSpec] }];
@@ -210,7 +227,7 @@ export async function applyUpdate(info: UpdateInfo, messages: Messages, options:
       const packageRoot = info.skillPackageRoot ?? info.projectRoot;
       if (updatingCli && info.channel !== "source") {
         const pkg = JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8")) as { name?: string; version?: string };
-        if (pkg.name !== "palabre" || pkg.version !== info.latestVersion) throw new SkillSyncError("source", packageRoot);
+        if (!isThisPackageName(pkg.name) || pkg.version !== info.latestVersion) throw new SkillSyncError("source", packageRoot);
       }
       const source = updatingCli ? path.join(packageRoot, "skills", "palabre") : info.skills.source;
       applySkillSync(info.skills, source, backup => console.log(messages.update.skillBackup(backup)));

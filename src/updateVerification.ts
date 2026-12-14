@@ -1,9 +1,10 @@
-/** @file Vérification bornée de la commande Palabre réellement résolue après installation, sans réinstallation. */
+/** @file Bounded verification of the Palabre command actually resolved after install, without reinstalling. */
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { resolveExecutablePath } from "./exec.js";
 import { directNpmShimLaunch, withShimNodePath, type DirectShimLaunch } from "./npmShim.js";
 import { runExternalProcess } from "./externalSessions/process.js";
+import { CLI_BIN_NAME, isThisPackageName } from "./packageIdentity.js";
 import type { UpdateInfo } from "./update.js";
 
 /** Observation de la version exécutée ; aucun résultat ne certifie les autres terminaux ou leur cache. */
@@ -39,7 +40,7 @@ async function sourceVersion(directory: string): Promise<string | undefined> {
       }
       if (length === buffer.length) return undefined;
       const pkg = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, length))) as { name?: unknown; version?: unknown };
-      return pkg.name === "palabre" && typeof pkg.version === "string" && VERSION.test(pkg.version) ? pkg.version : undefined;
+      return isThisPackageName(pkg.name) && typeof pkg.version === "string" && VERSION.test(pkg.version) ? pkg.version : undefined;
     } finally { await file.close(); }
   } catch { return undefined; }
 }
@@ -50,7 +51,7 @@ async function sourceVersion(directory: string): Promise<string | undefined> {
  */
 function resolveUpdatedCommand(): (DirectShimLaunch & { entrypoint: string }) | undefined {
   const extensions = process.platform === "win32" ? [".exe", ".com", ".ps1", ".cmd", ".bat", ""] : [""];
-  const entrypoint = resolveExecutablePath("palabre", extensions, { fresh: true });
+  const entrypoint = resolveExecutablePath(CLI_BIN_NAME, extensions, { fresh: true });
   if (!entrypoint) return undefined;
   if (process.platform !== "win32" || /\.(?:exe|com)$/i.test(entrypoint)) {
     return { command: entrypoint, prefixArgs: [], entrypoint };

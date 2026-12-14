@@ -14,6 +14,15 @@
 
 ## English
 
+### Fork (DadandLad)
+
+This repository is the **DadandLad** fork of [JuReyms/Palabre](https://github.com/JuReyms/Palabre).
+
+- **Ownership:** [DadandLad/Palabre](https://github.com/DadandLad/Palabre)
+- **npm package:** `@dadandlad/palabre` (CLI binary remains `palabre`). Not published yet; `palabre update` will not install from npm until a first publish exists, and it never installs the upstream `palabre` package.
+- **Upstream:** occasional merges from JuReyms/Palabre are welcome. English-only and branding changes will conflict with those merges; that cost is accepted.
+- **Tracker:** BureauCat project `PAL` in the `dadandlad` workspace.
+
 **Let your AI tools work together. Compare views. Move your work and decisions forward.**
 
 Palabre offers several ways to work with your usual AI tools: cooperate, examine a proposal or inform a decision. Choose the mode that fits your need; you stay in control.
@@ -163,6 +172,15 @@ For agents: operating instructions in [`skills/palabre/SKILL.md`](./skills/palab
 [Contributing and local development](./AGENTS.md) · [Changelog](./CHANGELOG.md) · [Roadmap](https://palab.re/en/roadmap) · [MIT license](./LICENSE)
 
 ## Français
+
+### Fork (DadandLad)
+
+Ce dépôt est le fork **DadandLad** de [JuReyms/Palabre](https://github.com/JuReyms/Palabre).
+
+- **Propriété :** [DadandLad/Palabre](https://github.com/DadandLad/Palabre)
+- **Paquet npm :** `@dadandlad/palabre` (binaire CLI `palabre`). Pas encore publié ; `palabre update` n'installe rien depuis npm tant qu'une première publication n'existe pas, et n'installe jamais le paquet upstream `palabre`.
+- **Upstream :** des fusions occasionnelles depuis JuReyms/Palabre restent possibles. Les changements anglais / marque créeront des conflits ; ce coût est accepté.
+- **Suivi :** projet BureauCat `PAL` dans l'espace `dadandlad`.
 
 **Faites coopérer vos outils IA, croisez leurs avis et avancez dans vos décisions comme dans votre travail.**
 

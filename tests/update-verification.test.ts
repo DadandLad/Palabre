@@ -73,7 +73,7 @@ test("version attendue inconnue ou invalide et commande introuvable : aucun lanc
 
 test("checkout source : manifeste relu après installation, sans reprendre la version de l'ancien processus", async t => {
   const root = fixture(t);
-  writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "palabre", version: "0.23.0-beta.2" }));
+  writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "@dadandlad/palabre", version: "0.23.0-beta.2" }));
   const observed = await verifyUpdatedCommand({ ...info(), channel: "source", sourceCheckout: true, projectRoot: root }, {
     resolve: resolved, run: async () => result({ stdout: "0.23.0-beta.2" })
   });
