@@ -58,7 +58,7 @@ src/adapters/cli-shared.ts Utilitaires partages CLI/PTY (withModelArgs, constant
 src/adapters/ollama.ts    Adapter Ollama HTTP
 docs/roadmap.md           Roadmap interne locale non versionnee
 docs/notes.md             Notes personnelles du mainteneur
-docs/guide/fr/            Guides utilisateur francais organises par parcours
+docs/guide/en/            Guides utilisateur anglais (le dossier fr a ete retire sur ce fork)
 docs/archive/             Documents historiques
 ```
 

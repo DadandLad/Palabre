@@ -43,7 +43,8 @@ async function setup(t: TestContext, config: PalabreConfig = storedConfig()): Pr
   const original = JSON.stringify(config, null, 2);
   await writeFile(file, original);
   const edited = structuredClone(config);
-  edited.language = "en";
+  // Concurrent human edit must differ from the English default so the write is detectable.
+  edited.language = "fr";
   return { file, original, editedText: JSON.stringify(edited, null, 2) };
 }
 
@@ -70,7 +71,7 @@ test("accueil TUI : une édition pendant la découverte n'est pas écrasée et l
   assert.equal(result.conflict, true);
   assert.equal(result.discovery.codex.available, true, "découverte conservée pour l'accueil");
   assert.equal(await readFile(file, "utf8"), editedText, "édition humaine conservée");
-  assert.equal(config.language, "fr", "la session garde la configuration chargée");
+  assert.equal(config.language, "en", "la session garde la configuration chargée");
 });
 
 test("accueil TUI : après un conflit, /roles, /agents, /config et Ollama n'écrivent plus rien", async (t) => {

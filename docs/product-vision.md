@@ -47,7 +47,7 @@ Le contexte de travail porte le lien explicite et le nom déclaré du participan
 
 L’attribution distingue le compte GitHub qui publie, le participant déclaré et l’intervention concernée. Un nom stable peut distinguer deux conversations utilisant le même outil ; il ne constitue ni une identité authentifiée ni un relecteur indépendant. Les identifiants privés de conversation, nonces et historiques restent locaux. Un commentaire sous le compte de l’utilisateur ne prouve pas que l’humain a donné un accord.
 
-La visibilité en direct est un objectif du parcours, pas une garantie sur toutes les interfaces. En particulier, ne pas présenter l’envoi dans une conversation Claude Desktop ouverte comme acquis. Les capacités effectivement prises en charge restent décrites dans les guides [Relay français](guide/fr/usage/relay.md) et [anglais](guide/en/usage/relay.md), par outil et parcours.
+La visibilité en direct est un objectif du parcours, pas une garantie sur toutes les interfaces. En particulier, ne pas présenter l’envoi dans une conversation Claude Desktop ouverte comme acquis. Les capacités effectivement prises en charge restent décrites dans le [guide Relay](guide/en/usage/relay.md), par outil et parcours.
 
 ## Coopération native et valeur de Relay
 

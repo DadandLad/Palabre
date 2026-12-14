@@ -6,13 +6,12 @@ Référence de développement extraite d’`AGENTS.md`. Lire [les règles commun
 
 La documentation doit rester a jour dans le meme changement que le code. Avant de finaliser une modification, verifier les fichiers concernes :
 
-Le script `scripts/sync_docs.py` valide et copie les pages `docs/guide/fr` et `docs/guide/en` vers les formats numerotes `content/fr` et `content/en` de palabre-web. Ne pas recreer de logique qui devine les descriptions depuis le contenu : elles doivent etre explicites dans le frontmatter.
+Le script `scripts/sync_docs.py` valide et copie les pages `docs/guide/en` (et `docs/guide/fr` si present chez upstream) vers les formats numerotes de palabre-web. Sur ce fork, les guides francais ont ete retires ; ne pas recreer de logique qui devine les descriptions depuis le contenu : elles doivent etre explicites dans le frontmatter.
 
 - `README.md` pour l'etat du MVP, les commandes principales, les limites connues et les liens de documentation.
 - `AGENTS.md` pour les règles communes et le routage ; `docs/dev/` pour les contrats d’architecture, les workflows et les consignes de maintenance détaillés.
 - `CHANGELOG.md` pour les changements notables par version. Toute release CLI doit y ajouter une entree datee avant le bump/tag, avec les sections utiles (`Added`, `Changed`, `Fixed`, `Removed`, `Security`).
-- `docs/guide/fr/**.md` pour les guides utilisateur francais. Ces pages utilisent le meme format que palabre-web/Nuxt Content : frontmatter `title` + `description`, puis contenu sans H1 de page. La traduction anglaise vit dans `docs/guide/en/**.md`.
-- `docs/guide/fr/roadmap.md` pour la roadmap publique francaise orientee utilisateurs : disponible aujourd'hui, prochaines ameliorations, philosophie du projet.
+- `docs/guide/en/**.md` pour les guides utilisateur. Ces pages utilisent le meme format que palabre-web/Nuxt Content : frontmatter `title` + `description`, puis contenu sans H1 de page.
 - `docs/roadmap.md` pour la roadmap interne locale non versionnee : travaux faits, priorites, dettes techniques et notes de pilotage.
 
 `docs/notes.md` est reserve aux idees personnelles du mainteneur. Ne pas l'utiliser comme roadmap projet. Quand une idee de `docs/notes.md` est implementee ou deplacee dans une roadmap, nettoyer la note correspondante pour garder ce fichier lisible.

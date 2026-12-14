@@ -2,7 +2,7 @@
 
 [AGENTS.md](../../AGENTS.md) est le point d’entrée commun, lu à chaque travail. Il conserve les règles critiques et les commandes usuelles. Les documents ci-dessous conservent les contrats détaillés : lire **uniquement les domaines concernés**, mais les lire avant d’y agir. Ils ne créent aucun droit supplémentaire.
 
-La [vision produit](../product-vision.md) distingue Palabre globalement de ses modes. Les guides [FR](../guide/fr/usage/relay.md) et [EN](../guide/en/usage/relay.md) décrivent les parcours utilisateur ; ces références s’adressent au développement.
+La [vision produit](../product-vision.md) distingue Palabre globalement de ses modes. Le [guide utilisateur](../guide/en/usage/relay.md) décrit les parcours ; ces références s’adressent au développement.
 
 ## Où lire quoi
 

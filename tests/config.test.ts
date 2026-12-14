@@ -21,7 +21,7 @@ test("resolveOutputDir preserves explicit custom output folders", () => {
 });
 
 test("exampleConfig declares the default interface language", () => {
-  assert.equal(exampleConfig.language, "fr");
+  assert.equal(exampleConfig.language, "en");
   assert.equal(exampleConfig.defaults?.interface, "tui");
 });
 
