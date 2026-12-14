@@ -1,0 +1,90 @@
+{
+  "name": "palabre",
+  "displayName": "Palabre (DadandLad Fork)",
+  "description": "Multi-agent Debate and Ask client for VS Code and Cursor with automatic checkpointing and resume-on-error.",
+  "version": "0.1.0",
+  "publisher": "dadandlad",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DadandLad/Palabre.git",
+    "directory": "packages/vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Machine Learning"
+  ],
+  "activationEvents": [
+    "onCommand:dadandlad.palabre.newDebate",
+    "onCommand:dadandlad.palabre.newAsk",
+    "onCommand:dadandlad.palabre.sessions",
+    "onCommand:dadandlad.palabre.showStatus",
+    "onCommand:dadandlad.palabre.runDoctor",
+    "onCommand:dadandlad.palabre.configure"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "dadandlad.palabre.newDebate",
+        "title": "Palabre: New Debate"
+      },
+      {
+        "command": "dadandlad.palabre.newAsk",
+        "title": "Palabre: New Ask"
+      },
+      {
+        "command": "dadandlad.palabre.sessions",
+        "title": "Palabre: Sessions"
+      },
+      {
+        "command": "dadandlad.palabre.showStatus",
+        "title": "Palabre: Show Status"
+      },
+      {
+        "command": "dadandlad.palabre.runDoctor",
+        "title": "Palabre: Run Doctor"
+      },
+      {
+        "command": "dadandlad.palabre.configure",
+        "title": "Palabre: Configure"
+      }
+    ],
+    "configuration": {
+      "title": "Palabre (DadandLad Fork)",
+      "properties": {
+        "dadandlad.palabre.path": {
+          "type": "string",
+          "default": "",
+          "description": "Explicit path to the palabre CLI binary. Leave empty to resolve via login shell PATH."
+        },
+        "dadandlad.palabre.resumeTimeoutMs": {
+          "type": "number",
+          "default": 600000,
+          "minimum": 1000,
+          "description": "Runtime timeout override in milliseconds used by 'Resume (10m timeout)'."
+        },
+        "dadandlad.palabre.minCliVersion": {
+          "type": "string",
+          "default": "0.24.0",
+          "description": "Minimum supported Palabre fork CLI version (0.24.0 adds checkpointId, pre-run error codes, sessions show and --timeout-ms)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "watch": "tsc -watch -p tsconfig.json",
+    "test": "pnpm build && node --test test/unit/*.test.mjs",
+    "package": "pnpm build && pnpm dlx @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.7.0"
+  },
+  "packageManager": "pnpm@10.18.3"
+}

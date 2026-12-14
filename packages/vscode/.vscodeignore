@@ -1,0 +1,7 @@
+.git/**
+.gitignore
+src/**
+test/**
+tsconfig.json
+*.vsix
+.palabre/**

@@ -10,7 +10,9 @@ Zero code is copied from the installed `JuReyms.palabre-vscode` `1.8.0` bundle (
 
 - Installed upstream VSIX metadata (`package.json`): `JuReyms.palabre-vscode` `1.8.0`, `"license": "MIT"`, upstream repository `https://github.com/JuReyms/Palabre-vscode` returns HTTP 404.
 - Commands exposed by `1.8.0`: `palabre.showStatus`, `palabre.runDoctor`, `palabre.newDebate`, `palabre.configure`.
-- Fork extension repository: `~/git/solaegis/palabre-vscode-ext` (publisher/ID `dadandlad.palabre`, command/setting namespace `dadandlad.palabre.*` so it never collides with `JuReyms.palabre-vscode`).
+- Fork extension: [`packages/vscode/`](../packages/vscode/) in this repository (publisher/ID `dadandlad.palabre`, command/setting namespace `dadandlad.palabre.*` so it never collides with `JuReyms.palabre-vscode`). It is not in the CLI's npm `files` allowlist, and a test asserts `npm pack` leaves it out.
+- Build and Cursor sideload: [`packages/vscode/docs/sideloading.md`](../packages/vscode/docs/sideloading.md).
+- The extension requires fork CLI `0.24.0` or later (`dadandlad.palabre.minCliVersion`), so it never runs against upstream `0.23.0`, which has no `checkpointId`.
 
 ## CLI Contract Additions (PAL-10)
 
