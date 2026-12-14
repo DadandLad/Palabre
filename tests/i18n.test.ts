@@ -11,7 +11,7 @@ test("parseLanguage accepts supported languages", () => {
 test("parseLanguage rejects unsupported languages", () => {
   assert.throws(
     () => parseLanguage("de", "--language"),
-    /--language invalide: de/
+    /Invalid --language: de/
   );
 });
 
@@ -19,7 +19,8 @@ test("resolveLanguage applies CLI, env, config, fallback precedence", () => {
   assert.equal(resolveLanguage({ explicitLanguage: "en", configLanguage: "fr", env: { PALABRE_LANGUAGE: "fr" } }), "en");
   assert.equal(resolveLanguage({ configLanguage: "fr", env: { PALABRE_LANGUAGE: "en" } }), "en");
   assert.equal(resolveLanguage({ configLanguage: "en", env: {} }), "en");
-  assert.equal(resolveLanguage({ env: {} }), "fr");
+  assert.equal(resolveLanguage({ env: {} }), "en");
+  assert.equal(resolveLanguage({ configLanguage: "fr", env: {} }), "fr");
 });
 
 test("createTranslator returns localized doctor messages", () => {

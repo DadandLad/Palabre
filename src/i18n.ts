@@ -1,13 +1,13 @@
-/** @file Résolution de la langue d'interface (fr/en) selon la précédence flag > env > config > défaut. */
+/** @file Interface language resolution (en/fr) by precedence flag > env > config > default. */
 import type { Language } from "./types.js";
 import { createTranslator } from "./messages/index.js";
 
-/** Langue utilisée quand aucune source explicite (flag, env, config) n'en fournit une valide. */
-export const DEFAULT_LANGUAGE: Language = "fr";
-/** Langues acceptées par `parseLanguage`/`resolveLanguage`. */
+/** Language used when no explicit source (flag, env, config) provides a valid one. */
+export const DEFAULT_LANGUAGE: Language = "en";
+/** Languages accepted by `parseLanguage`/`resolveLanguage`. */
 export const SUPPORTED_LANGUAGES = ["fr", "en"] as const;
 
-/** Sources de langue à combiner, dans l'ordre de précédence documenté sur `resolveLanguage`. */
+/** Language sources to combine, in the precedence documented on `resolveLanguage`. */
 interface ResolveLanguageOptions {
   explicitLanguage?: string;
   configLanguage?: string;
@@ -15,9 +15,9 @@ interface ResolveLanguageOptions {
 }
 
 /**
- * Valide une langue Palabre.
- * Le contrat reste volontairement strict tant que l'interface ne supporte que
- * le français et l'anglais.
+ * Validates a Palabre language.
+ * The contract stays intentionally strict while the interface supports only
+ * English and French (French catalogue retained until PAL-5).
  */
 export function parseLanguage(value: string | undefined, source = "language"): Language | undefined {
   const normalized = value?.trim().toLowerCase();
@@ -34,8 +34,8 @@ export function parseLanguage(value: string | undefined, source = "language"): L
 }
 
 /**
- * Résout la langue de l'interface selon la précédence :
- * flag CLI explicite -> `PALABRE_LANGUAGE` -> config -> français.
+ * Resolves the interface language by precedence:
+ * explicit CLI flag -> `PALABRE_LANGUAGE` -> config -> English default.
  */
 export function resolveLanguage(options: ResolveLanguageOptions = {}): Language {
   const env = options.env ?? process.env;
