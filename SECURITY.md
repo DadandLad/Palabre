@@ -4,7 +4,7 @@
 
 Please do not report security vulnerabilities through a public GitHub issue.
 
-Use [GitHub private vulnerability reporting](https://github.com/JuReyms/Palabre/security/advisories/new) and include:
+Use [GitHub private vulnerability reporting](https://github.com/DadandLad/Palabre/security/advisories/new) and include:
 
 - a clear description of the impact;
 - affected versions and environment;

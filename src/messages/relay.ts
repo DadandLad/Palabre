@@ -1,10 +1,13 @@
-/** @file Messages FR/EN de `palabre relay` : enveloppe transmise à la cible, issues, délivrance et export. */
+/** @file FR/EN messages for `palabre relay`: envelope sent to the target, issues, delivery, and export. */
 import type { DeliveryStatus, InvalidRequestReason, ReadAccessDiagnostic, RelayStatus } from "../externalSessions/types.js";
 import type { StderrHint } from "../externalSessions/stderrHint.js";
 import type { Language } from "../types.js";
+import { getProjectUrls } from "../packageIdentity.js";
 import { relayCopyText } from "./relayCopy.js";
 import { relayClaudeText } from "./relayClaude.js";
 import { relayWorkText } from "./relayWork.js";
+
+const projectUrls = getProjectUrls();
 
 /** Textes du relay ; la langue suit `--language`, `PALABRE_LANGUAGE` puis la config. */
 export interface RelayMessages {
@@ -224,7 +227,7 @@ export interface RelayMessages {
 }
 
 const frStatus: Record<Exclude<RelayStatus, "replied" | "followed" | "checked" | "invalid-request">, string> = {
-  "read-unavailable": "Codex n'a pas pu démarrer une commande de lecture sous Windows (CreateProcessAsUserW, erreur 5). Cause probable à vérifier : le raccourci PowerShell du Microsoft Store (WindowsApps\\pwsh.exe). Réponse conservée ; lectures nécessaires non établies. Le propriétaire doit consulter https://palab.re/fr/troubleshooting (Codex sous Windows) et le suivi https://github.com/JuReyms/Palabre/issues/128 : contournement limité au processus Codex et installation facultative de PowerShell 7 hors Store. Ne modifie pas les permissions et ne relance pas automatiquement.",
+  "read-unavailable": `Codex n'a pas pu démarrer une commande de lecture sous Windows (CreateProcessAsUserW, erreur 5). Cause probable à vérifier : le raccourci PowerShell du Microsoft Store (WindowsApps\\pwsh.exe). Réponse conservée ; lectures nécessaires non établies. Le propriétaire doit consulter https://palab.re/fr/troubleshooting (Codex sous Windows) et le suivi ${projectUrls.issueUrl(128)} : contournement limité au processus Codex et installation facultative de PowerShell 7 hors Store. Ne modifie pas les permissions et ne relance pas automatiquement.`,
   "review-failed": "La réponse de l'agent est conservée, mais la publication de la revue n'est pas confirmée. Ne relance pas automatiquement.",
   "internal-error": "Erreur interne de Palabre pendant le relay.",
   "cli-failure": "La CLI cible a échoué sans réponse valide.",
@@ -243,7 +246,7 @@ const frStatus: Record<Exclude<RelayStatus, "replied" | "followed" | "checked" |
 };
 
 const enStatus: Record<Exclude<RelayStatus, "replied" | "followed" | "checked" | "invalid-request">, string> = {
-  "read-unavailable": "Codex could not start a read command on Windows (CreateProcessAsUserW, error 5). Probable cause to check: the Microsoft Store PowerShell shortcut (WindowsApps\\pwsh.exe). Reply preserved; required reads not established. The owner must consult https://palab.re/en/troubleshooting (Codex on Windows) and https://github.com/JuReyms/Palabre/issues/128: child-only Codex workaround and optional PowerShell 7 installation outside the Store. Do not change permissions or retry automatically.",
+  "read-unavailable": `Codex could not start a read command on Windows (CreateProcessAsUserW, error 5). Probable cause to check: the Microsoft Store PowerShell shortcut (WindowsApps\\pwsh.exe). Reply preserved; required reads not established. The owner must consult https://palab.re/en/troubleshooting (Codex on Windows) and ${projectUrls.issueUrl(128)}: child-only Codex workaround and optional PowerShell 7 installation outside the Store. Do not change permissions or retry automatically.`,
   "review-failed": "The agent reply is preserved, but review publication is not confirmed. Do not retry automatically.",
   "internal-error": "Palabre internal error during the relay.",
   "cli-failure": "The target CLI failed without a valid reply.",
@@ -405,7 +408,7 @@ Le propriétaire l'ouvre lui-même ou le demande à son agent ; un agent ne l'ou
       partial: `Lectures partiellement établies : Codex n'a pas pu démarrer ${diagnostic.failedCommands} commande(s) sous Windows (CreateProcessAsUserW, erreur 5), puis ${diagnostic.succeededCommands ?? 0} commande(s) ont abouti. L'agent a donc pu exécuter des commandes malgré ces refus ; quelles lectures ont eu lieu reste indéterminé. La réponse et l'issue du relay sont conservées telles quelles.`,
       blocked: `Lectures non établies : Codex n'a pas pu démarrer ${diagnostic.failedCommands} commande(s) sous Windows (CreateProcessAsUserW, erreur 5), et aucune commande n'a abouti ensuite. La réponse est conservée, mais rien n'établit qu'elle repose sur une lecture : le relay est donc annoncé en échec.`,
       unverified: `Lectures non vérifiées : Codex n'a pas pu démarrer ${diagnostic.failedCommands} commande(s) sous Windows (CreateProcessAsUserW, erreur 5), et des événements de commande ne sont pas interprétables. PALABRE ne peut ni confirmer ni écarter une lecture ; l'issue du relay est conservée telle quelle.`
-    })[diagnostic.status]} Cause probable à vérifier : le raccourci PowerShell du Microsoft Store (WindowsApps\\pwsh.exe). Le propriétaire peut consulter https://palab.re/fr/troubleshooting (Codex sous Windows) et le suivi https://github.com/JuReyms/Palabre/issues/128 : contournement limité au processus Codex et installation facultative de PowerShell 7 hors Store. Ne modifie pas les permissions et ne relance pas automatiquement.`,
+    })[diagnostic.status]} Cause probable à vérifier : le raccourci PowerShell du Microsoft Store (WindowsApps\\pwsh.exe). Le propriétaire peut consulter https://palab.re/fr/troubleshooting (Codex sous Windows) et le suivi ${projectUrls.issueUrl(128)} : contournement limité au processus Codex et installation facultative de PowerShell 7 hors Store. Ne modifie pas les permissions et ne relance pas automatiquement.`,
     invalidRequest: (reason, detail) => (detail ? `${frInvalid[reason]} ${detail}` : frInvalid[reason]),
     delivery: (status) => ({
       "replied": "Délivrance : réponse reçue.",
@@ -598,7 +601,7 @@ The owner opens it or asks their agent to; an agent never opens it on its own in
       partial: `Reads partly established: Codex could not start ${diagnostic.failedCommands} command(s) on Windows (CreateProcessAsUserW, error 5), then ${diagnostic.succeededCommands ?? 0} command(s) succeeded. The agent was therefore able to run commands despite those refusals; which reads happened remains undetermined. The reply and the relay outcome are preserved as they are.`,
       blocked: `Reads not established: Codex could not start ${diagnostic.failedCommands} command(s) on Windows (CreateProcessAsUserW, error 5), and no command succeeded afterwards. The reply is preserved, but nothing establishes that it rests on a read: the relay is therefore reported as failed.`,
       unverified: `Reads not verified: Codex could not start ${diagnostic.failedCommands} command(s) on Windows (CreateProcessAsUserW, error 5), and some command events are not interpretable. PALABRE can neither confirm nor rule out a read; the relay outcome is preserved as it is.`
-    })[diagnostic.status]} Probable cause to check: the Microsoft Store PowerShell shortcut (WindowsApps\\pwsh.exe). The owner may consult https://palab.re/en/troubleshooting (Codex on Windows) and https://github.com/JuReyms/Palabre/issues/128: child-only Codex workaround and optional PowerShell 7 installation outside the Store. Do not change permissions or retry automatically.`,
+    })[diagnostic.status]} Probable cause to check: the Microsoft Store PowerShell shortcut (WindowsApps\\pwsh.exe). The owner may consult https://palab.re/en/troubleshooting (Codex on Windows) and ${projectUrls.issueUrl(128)}: child-only Codex workaround and optional PowerShell 7 installation outside the Store. Do not change permissions or retry automatically.`,
     invalidRequest: (reason, detail) => (detail ? `${enInvalid[reason]} ${detail}` : enInvalid[reason]),
     delivery: (status) => ({
       "replied": "Delivery: reply received.",

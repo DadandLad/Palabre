@@ -1,6 +1,9 @@
 /** @file Aide CLI FR/EN : options, prochaines étapes et limites de chaque commande. */
 import type { Language } from "../types.js";
+import { getProjectUrls } from "../packageIdentity.js";
 import { agentResultText } from "./agentResult.js";
+
+const projectUrls = getProjectUrls();
 
 /** Rendu de l'aide globale et des commandes, sans lancer d'agent ni modifier de configuration. */
 export interface HelpMessages {
@@ -423,7 +426,7 @@ Limites :
   read-unavailable (2).
   Avec review : review-failed (9), aucune publication. Cause probable : le raccourci Microsoft Store
   WindowsApps\\pwsh.exe. Le propriétaire consulte https://palab.re/fr/troubleshooting (Codex sous Windows)
-  et https://github.com/JuReyms/Palabre/issues/128 : étapes pour PowerShell natif si le blocage persiste.
+  et ${projectUrls.issueUrl(128)} : étapes pour PowerShell natif si le blocage persiste.
   L'alias Store confirmé est écarté seulement dans l'enfant Codex si un PowerShell natif reste disponible.
   Les autres alias du dossier écarté y deviennent indisponibles. Aucun PATH global modifié.
   Palabre ne change aucune permission et ne renvoie rien automatiquement.
@@ -1109,7 +1112,7 @@ Limits:
   blocked gives read-unavailable (2).
   With review: review-failed (9), no publication. Probable cause: the Microsoft Store shortcut
   WindowsApps\\pwsh.exe. The owner reads https://palab.re/en/troubleshooting (Codex on Windows)
-  and https://github.com/JuReyms/Palabre/issues/128: native PowerShell steps if reads remain blocked.
+  and ${projectUrls.issueUrl(128)}: native PowerShell steps if reads remain blocked.
   A confirmed Store alias is excluded only in the Codex child if native PowerShell remains available.
   Other aliases in that directory become unavailable there. No global PATH change.
   Palabre changes no permissions and never resends automatically.

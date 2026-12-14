@@ -1,11 +1,9 @@
 # PALABRE
 
 <p>
-  <a href="https://www.npmjs.com/package/palabre"><img src="https://img.shields.io/npm/v/palabre.svg?style=flat&colorA=18181B&colorB=7C3AED" alt="Version"></a>
-  <a href="https://www.npmjs.com/package/palabre"><img src="https://img.shields.io/npm/dm/palabre.svg?style=flat&colorA=18181B&colorB=7C3AED" alt="Downloads"></a>
-  <a href="https://github.com/JuReyms/Palabre/blob/main/LICENSE"><img src="https://img.shields.io/github/license/JuReyms/Palabre.svg?style=flat&colorA=18181B&colorB=7C3AED" alt="License"></a>
-  <a href="https://palab.re"><img src="https://img.shields.io/badge/docs-palab.re-18181B?logo=netlify&logoColor=7C3AED" alt="Documentation"></a>
-  <a href="https://marketplace.visualstudio.com/items?itemName=JuReyms.palabre-vscode"><img src="https://img.shields.io/badge/VS%20Code-Marketplace-7C3AED?style=flat&colorA=18181B&logo=visualstudiocode&logoColor=white" alt="VS Code Marketplace"></a>
+  <a href="https://github.com/DadandLad/Palabre"><img src="https://img.shields.io/badge/repo-DadandLad%2FPalabre-18181B?style=flat&colorB=7C3AED" alt="Repository"></a>
+  <a href="https://github.com/DadandLad/Palabre/blob/main/LICENSE"><img src="https://img.shields.io/github/license/DadandLad/Palabre.svg?style=flat&colorA=18181B&colorB=7C3AED" alt="License"></a>
+  <a href="https://github.com/DadandLad/Palabre#readme"><img src="https://img.shields.io/badge/docs-README-18181B?logo=github&logoColor=7C3AED" alt="Documentation"></a>
 </p>
 
 ![PALABRE](docs/assets/palabre-logo-text-og.png)
