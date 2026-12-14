@@ -13,7 +13,8 @@ import {
 export type PanelAction =
   | { type: "start-new"; params: StartRunParams }
   | { type: "start-hydrating"; sessionId: string }
-  | { type: "hydrated"; session: SessionShowResponse["session"] }
+  /** `viewOnly`: show a saved session without resuming it (sidebar Open). */
+  | { type: "hydrated"; session: SessionShowResponse["session"]; viewOnly?: boolean }
   | { type: "start-resume"; sessionId: string }
   | { type: "ndjson"; event: NdjsonBaseEvent }
   | { type: "malformed-line"; line: string }
@@ -137,7 +138,7 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         createdAt: entry.createdAt
       }));
 
-      return {
+      const base: PanelState = {
         ...state,
         phase: "resuming",
         mode: s.mode,
@@ -148,6 +149,24 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         entries,
         failure: null,
         exitCode: null
+      };
+      if (!action.viewOnly) return base;
+      if (s.status === "completed" || s.nextPhase === null) {
+        return { ...base, phase: "completed" };
+      }
+      // Viewing an unfinished session: show it as stopped, with Resume when the CLI says it can resume.
+      const cancelled = s.status === "cancelled";
+      return {
+        ...base,
+        phase: cancelled ? "cancelled" : "failed",
+        failure: {
+          code: cancelled ? "cancelled" : "interrupted",
+          message: `Session ${s.status}. Next: ${s.nextPhase}.`,
+          isTimeout: false,
+          isDrift: false,
+          isUntrusted: false,
+          canResume: s.status !== "running"
+        }
       };
     }
 

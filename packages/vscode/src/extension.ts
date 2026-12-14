@@ -5,10 +5,12 @@ import { addSessionsToGitExclude, runDoctorChecks } from "./doctor";
 import { resolveCliEnv, resolveLoginPath, verifyCliVersion } from "./env";
 import { PalabrePanel, type PanelCallbacks } from "./panel";
 import { PalabreRunner } from "./runner";
+import { PalabreSidebarProvider, type SidebarFolder, type SidebarMessage } from "./sidebar";
 import type { OrchestrationMode, SessionInventoryValid } from "./types";
 
 let cachedLoginPath: string | undefined;
 let activeRunner: PalabreRunner | null = null;
+let sidebar: PalabreSidebarProvider | null = null;
 
 function getConfig() {
   const cfg = vscode.workspace.getConfiguration("dadandlad.palabre");
@@ -58,6 +60,7 @@ async function ensureRunner(): Promise<{ runner: PalabreRunner; bin: string; env
 function panelCallbacks(runner: PalabreRunner): PanelCallbacks {
   return {
     getResumeTimeoutMs: () => getConfig().resumeTimeoutMs,
+    onRunEnded: () => void sidebar?.refresh(),
     onTrustConfig: async (dir) => {
       const confirm = await vscode.window.showWarningMessage(
         `Trust Palabre config in ${dir}? Only trust configs you have reviewed.`,
@@ -124,6 +127,32 @@ async function startModeCommand(mode: OrchestrationMode): Promise<void> {
   }
 }
 
+/** Resumes a saved session in a new panel. Warns first when the CLI still marks it running elsewhere. */
+async function resumeSavedSession(runner: PalabreRunner, cwd: string, entry: SessionInventoryValid, extended: boolean): Promise<void> {
+  if (entry.status === "running") {
+    const proceed = await vscode.window.showWarningMessage(
+      `Session ${entry.id} is marked "running". Another terminal may still be writing to it. Resume anyway?`,
+      { modal: true },
+      "Resume Anyway"
+    );
+    if (proceed !== "Resume Anyway") return;
+  }
+  const panel = new PalabrePanel(cwd, runner, panelCallbacks(runner));
+  await panel.coldResume(entry.id, extended ? getConfig().resumeTimeoutMs : undefined);
+}
+
+/** Deletes a checkpoint after a modal confirmation (its transcript is gone afterwards). */
+async function deleteSavedSession(runner: PalabreRunner, cwd: string, id: string, label: string): Promise<void> {
+  const confirm = await vscode.window.showWarningMessage(
+    `Delete the Palabre checkpoint "${label}"? Its saved transcript is removed and it can no longer be resumed.`,
+    { modal: true },
+    "Delete"
+  );
+  if (confirm !== "Delete") return;
+  await runner.deleteSession(cwd, id);
+  await sidebar?.refresh();
+}
+
 async function sessionsCommand(): Promise<void> {
   const cwd = await pickWorkspaceCwd();
   if (!cwd) return;
@@ -174,24 +203,11 @@ async function sessionsCommand(): Promise<void> {
     if (!action) return;
 
     if (action.value === "delete") {
-      await runner.deleteSession(cwd, picked.entry.id);
-      vscode.window.showInformationMessage(`Deleted checkpoint ${picked.entry.id}.`);
+      await deleteSavedSession(runner, cwd, picked.entry.id, picked.entry.valid ? picked.entry.topic : picked.entry.id);
       return;
     }
 
-    const validEntry = picked.entry as SessionInventoryValid;
-    if (validEntry.status === "running") {
-      const proceed = await vscode.window.showWarningMessage(
-        `Session ${validEntry.id} is marked "running". Another terminal may still be writing to it. Resume anyway?`,
-        { modal: true },
-        "Resume Anyway"
-      );
-      if (proceed !== "Resume Anyway") return;
-    }
-
-    const panel = new PalabrePanel(cwd, runner, panelCallbacks(runner));
-    const timeoutMs = action.value === "resume-extended" ? getConfig().resumeTimeoutMs : undefined;
-    await panel.coldResume(validEntry.id, timeoutMs);
+    await resumeSavedSession(runner, cwd, picked.entry as SessionInventoryValid, action.value === "resume-extended");
   } catch (err) {
     vscode.window.showErrorMessage(err instanceof Error ? err.message : String(err));
   }
@@ -250,6 +266,56 @@ async function showStatusCommand(): Promise<void> {
   }
 }
 
+/** Sessions for every open workspace folder, for the sidebar. A CLI problem is reported once, not per folder. */
+async function listSidebarFolders(): Promise<{ folders: SidebarFolder[]; cliError?: string }> {
+  const workspaceFolders = vscode.workspace.workspaceFolders ?? [];
+  if (workspaceFolders.length === 0) return { folders: [] };
+  let runner: PalabreRunner;
+  try {
+    ({ runner } = await ensureRunner());
+  } catch (err) {
+    return { folders: [], cliError: err instanceof Error ? err.message : String(err) };
+  }
+  const folders = await Promise.all(
+    workspaceFolders.map(async (f): Promise<SidebarFolder> => {
+      try {
+        return { name: f.name, cwd: f.uri.fsPath, sessions: await runner.listSessions(f.uri.fsPath) };
+      } catch (err) {
+        return { name: f.name, cwd: f.uri.fsPath, sessions: [], error: err instanceof Error ? err.message : String(err) };
+      }
+    })
+  );
+  return { folders };
+}
+
+/** Runs a sidebar click through the same code paths as the commands. */
+async function runSidebarAction(msg: SidebarMessage, folder?: SidebarFolder): Promise<void> {
+  switch (msg.command) {
+    case "new-debate":
+      return startModeCommand("debate");
+    case "new-ask":
+      return startModeCommand("ask");
+    case "doctor":
+      return doctorCommand();
+    case "refresh":
+      return;
+  }
+  if (!folder) return;
+  const { runner } = await ensureRunner();
+  const entry = folder.sessions.find((s) => s.id === msg.id);
+  if (!entry) return;
+  switch (msg.command) {
+    case "delete":
+      return deleteSavedSession(runner, folder.cwd, entry.id, entry.valid ? entry.topic : entry.id);
+    case "open":
+      return new PalabrePanel(folder.cwd, runner, panelCallbacks(runner)).openSaved(entry.id);
+    case "resume":
+    case "resume-extended":
+      if (!entry.valid || !entry.resumable) return;
+      return resumeSavedSession(runner, folder.cwd, entry, msg.command === "resume-extended");
+  }
+}
+
 /** Warms the login PATH in the background and registers the commands. */
 export function activate(context: vscode.ExtensionContext): void {
   // Warm login PATH once in background without blocking activation.
@@ -257,7 +323,19 @@ export function activate(context: vscode.ExtensionContext): void {
     cachedLoginPath = p;
   });
 
+  sidebar = new PalabreSidebarProvider({
+    listFolders: listSidebarFolders,
+    run: runSidebarAction,
+    getResumeTimeoutMs: () => getConfig().resumeTimeoutMs
+  });
+
   context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(PalabreSidebarProvider.viewId, sidebar),
+    vscode.commands.registerCommand("dadandlad.palabre.refreshSessions", () => sidebar?.refresh()),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => void sidebar?.refresh()),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("dadandlad.palabre")) void sidebar?.refresh();
+    }),
     vscode.commands.registerCommand("dadandlad.palabre.newDebate", () => startModeCommand("debate")),
     vscode.commands.registerCommand("dadandlad.palabre.newAsk", () => startModeCommand("ask")),
     vscode.commands.registerCommand("dadandlad.palabre.sessions", () => sessionsCommand()),

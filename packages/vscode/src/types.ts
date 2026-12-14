@@ -42,6 +42,7 @@ export type FailureCode =
   | "schema_mismatch"
   | "timeout"
   | "cancelled"
+  | "interrupted"
   | "runtime_error";
 
 export interface PanelFailure {

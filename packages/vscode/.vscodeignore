@@ -5,3 +5,4 @@ test/**
 tsconfig.json
 *.vsix
 .palabre/**
+media/icon-source.svg

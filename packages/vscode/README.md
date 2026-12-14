@@ -4,6 +4,7 @@ Clean, English-only VS Code and Cursor client for the [DadandLad/Palabre](https:
 
 ## Features
 
+- **Activity Bar icon and sidebar**: the Palabre icon opens a sidebar, the same way Claude Code and Codex do. It has New Debate, New Ask and Doctor buttons, and each workspace folder's sessions with Resume, Resume (10m timeout), Open and Delete. The list refreshes when a run ends.
 - **Automatic checkpointing**: Every `New Debate` and `New Ask` run passes `--checkpoint --renderer ndjson`.
 - **In-panel & cold Resume**:
   - Preserves rendered turns `1..N` across the resumed `start` event.
@@ -42,6 +43,7 @@ stateDiagram-v2
 - `Palabre: Show Status` (`dadandlad.palabre.showStatus`)
 - `Palabre: Run Doctor` (`dadandlad.palabre.runDoctor`)
 - `Palabre: Configure` (`dadandlad.palabre.configure`)
+- `Palabre: Refresh Sessions` (`dadandlad.palabre.refreshSessions`, also the refresh button in the sidebar title)
 
 ## Settings
 

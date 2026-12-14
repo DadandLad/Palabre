@@ -2,7 +2,7 @@
   "name": "palabre",
   "displayName": "Palabre (DadandLad Fork)",
   "description": "Multi-agent Debate and Ask client for VS Code and Cursor with automatic checkpointing and resume-on-error.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "dadandlad",
   "license": "MIT",
   "repository": {
@@ -23,14 +23,16 @@
     "onCommand:dadandlad.palabre.sessions",
     "onCommand:dadandlad.palabre.showStatus",
     "onCommand:dadandlad.palabre.runDoctor",
-    "onCommand:dadandlad.palabre.configure"
+    "onCommand:dadandlad.palabre.configure",
+    "onView:dadandlad.palabre.sidebar"
   ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "dadandlad.palabre.newDebate",
-        "title": "Palabre: New Debate"
+        "title": "Palabre: New Debate",
+        "icon": "$(add)"
       },
       {
         "command": "dadandlad.palabre.newAsk",
@@ -51,6 +53,11 @@
       {
         "command": "dadandlad.palabre.configure",
         "title": "Palabre: Configure"
+      },
+      {
+        "command": "dadandlad.palabre.refreshSessions",
+        "title": "Palabre: Refresh Sessions",
+        "icon": "$(refresh)"
       }
     ],
     "configuration": {
@@ -73,6 +80,38 @@
           "description": "Minimum supported Palabre fork CLI version (0.24.0 adds checkpointId, pre-run error codes, sessions show and --timeout-ms)."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "palabre",
+          "title": "Palabre",
+          "icon": "media/palabre.svg"
+        }
+      ]
+    },
+    "views": {
+      "palabre": [
+        {
+          "type": "webview",
+          "id": "dadandlad.palabre.sidebar",
+          "name": "Palabre"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "dadandlad.palabre.newDebate",
+          "when": "view == dadandlad.palabre.sidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dadandlad.palabre.refreshSessions",
+          "when": "view == dadandlad.palabre.sidebar",
+          "group": "navigation@2"
+        }
+      ]
     }
   },
   "scripts": {
@@ -86,5 +125,6 @@
     "@types/vscode": "^1.90.0",
     "typescript": "^5.7.0"
   },
-  "packageManager": "pnpm@10.18.3"
+  "packageManager": "pnpm@10.18.3",
+  "icon": "media/icon.png"
 }

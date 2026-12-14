@@ -7,6 +7,8 @@ import type { PanelState, StartRunParams } from "./types";
 export interface PanelCallbacks {
   onTrustConfig: (cwd: string) => Promise<void>;
   getResumeTimeoutMs: () => number;
+  /** Called when a run or resume process exits (the sidebar refreshes its list). */
+  onRunEnded?: () => void;
 }
 
 /** Manages the Palabre Debate/Ask WebviewPanel lifecycle, streaming updates, and Resume CTAs. */
@@ -68,6 +70,7 @@ export class PalabrePanel {
       onExit: (code, stderr) => {
         this.activeRun = null;
         this.dispatch({ type: "process-exit", code, stderr });
+        this.callbacks.onRunEnded?.();
       }
     });
   }
@@ -89,6 +92,7 @@ export class PalabrePanel {
       onExit: (code, stderr) => {
         this.activeRun = null;
         this.dispatch({ type: "process-exit", code, stderr });
+        this.callbacks.onRunEnded?.();
       }
     });
   }
@@ -118,8 +122,21 @@ export class PalabrePanel {
       onExit: (code, stderr) => {
         this.activeRun = null;
         this.dispatch({ type: "process-exit", code, stderr });
+        this.callbacks.onRunEnded?.();
       }
     });
+  }
+
+  /** Shows a saved session's transcript without running anything; Resume stays available when the CLI allows it. */
+  async openSaved(sessionId: string): Promise<void> {
+    this.dispatch({ type: "start-hydrating", sessionId });
+    try {
+      const shown = await this.runner.showSession(this.cwd, sessionId);
+      this.panel.title = `Palabre: ${shown.session.topic.slice(0, 40)}`;
+      this.dispatch({ type: "hydrated", session: shown.session, viewOnly: true });
+    } catch (err) {
+      this.dispatch({ type: "process-exit", code: 1, stderr: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   private async handleMessage(msg: { command?: string }): Promise<void> {
