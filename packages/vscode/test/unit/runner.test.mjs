@@ -22,8 +22,13 @@ test("argument builders always pass --checkpoint for Debate/Ask and never for Ch
   assert.ok(askArgs.includes("--checkpoint"));
   assert.ok(askArgs.includes("--files"));
 
-  const chatArgs = buildChatArgs("Hello");
+  const chatArgs = buildChatArgs({ topic: "Hello", agent: "claude", role: "critic" });
   assert.ok(!chatArgs.includes("--checkpoint"));
+  assert.deepEqual(chatArgs, ["chat", "--topic", "Hello", "--agent-a", "claude", "--renderer", "ndjson", "--role-a", "critic"]);
+
+  const roleArgs = buildStartArgs({ mode: "debate", topic: "T", agents: ["codex", "claude"], roleA: "architect", roleB: "critic" });
+  assert.deepEqual(roleArgs.slice(-8), ["--agent-a", "codex", "--agent-b", "claude", "--role-a", "architect", "--role-b", "critic"]);
+  assert.ok(buildStartArgs({ mode: "ask", topic: "Q", askRole: "reviewer" }).join(" ").includes("--ask-role reviewer"));
 
   const resumeArgs = buildResumeArgs("sess-1", 600_000);
   assert.deepEqual(resumeArgs, ["resume", "sess-1", "--yes", "--renderer", "ndjson", "--timeout-ms", "600000"]);

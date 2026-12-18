@@ -2,7 +2,7 @@
 import {
   NDJSON_SCHEMA_VERSION,
   type NdjsonBaseEvent,
-  type OrchestrationMode,
+  type ChatStartParams,
   type PanelFailure,
   type PanelState,
   type SessionShowResponse,
@@ -12,8 +12,10 @@ import {
 
 export type PanelAction =
   | { type: "start-new"; params: StartRunParams }
+  | { type: "start-chat"; params: ChatStartParams }
   | { type: "start-hydrating"; sessionId: string }
-  | { type: "hydrated"; session: SessionShowResponse["session"] }
+  /** `viewOnly`: show a saved session without resuming it (sidebar Open). */
+  | { type: "hydrated"; session: SessionShowResponse["session"]; viewOnly?: boolean }
   | { type: "start-resume"; sessionId: string }
   | { type: "ndjson"; event: NdjsonBaseEvent }
   | { type: "malformed-line"; line: string }
@@ -35,6 +37,7 @@ export function createInitialState(): PanelState {
     outputPath: null,
     failure: null,
     lastParams: null,
+    lastChat: null,
     exitCode: null
   };
 }
@@ -103,6 +106,16 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         lastParams: action.params
       };
 
+    case "start-chat":
+      return {
+        ...createInitialState(),
+        phase: "running",
+        mode: "chat",
+        topic: action.params.topic,
+        lastChat: action.params,
+        agents: [{ name: action.params.agent, role: action.params.role ?? "" }]
+      };
+
     case "start-hydrating":
       return {
         ...createInitialState(),
@@ -137,7 +150,7 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         createdAt: entry.createdAt
       }));
 
-      return {
+      const base: PanelState = {
         ...state,
         phase: "resuming",
         mode: s.mode,
@@ -148,6 +161,24 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         entries,
         failure: null,
         exitCode: null
+      };
+      if (!action.viewOnly) return base;
+      if (s.status === "completed" || s.nextPhase === null) {
+        return { ...base, phase: "completed" };
+      }
+      // Viewing an unfinished session: show it as stopped, with Resume when the CLI says it can resume.
+      const cancelled = s.status === "cancelled";
+      return {
+        ...base,
+        phase: cancelled ? "cancelled" : "failed",
+        failure: {
+          code: cancelled ? "cancelled" : "interrupted",
+          message: `Session ${s.status}. Next: ${s.nextPhase}.`,
+          isTimeout: false,
+          isDrift: false,
+          isUntrusted: false,
+          canResume: s.status !== "running"
+        }
       };
     }
 
@@ -188,7 +219,7 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
         case "start": {
           const isResume = state.phase === "resuming";
           const rawCheckpointId = typeof event.checkpointId === "string" ? event.checkpointId : null;
-          const mode: OrchestrationMode = event.mode === "ask" ? "ask" : "debate";
+          const mode: PanelState["mode"] = event.mode === "ask" ? "ask" : event.mode === "chat" ? "chat" : "debate";
           const topic = typeof event.topic === "string" ? event.topic : state.topic;
           const turns = typeof event.turns === "number" ? event.turns : state.turns;
           const agents = Array.isArray(event.agents)
@@ -251,8 +282,51 @@ export function reducePanelState(state: PanelState, action: PanelAction): PanelS
           };
 
         case "thinking-start":
+          // Debate/Ask already show the turn; Chat has no turn-start, so thinking marks the agent as busy.
+          if (state.mode !== "chat") return state;
+          return {
+            ...state,
+            activeAgent: { agent: String(event.agent ?? ""), role: String(event.role ?? ""), label: "Thinking" }
+          };
+
         case "thinking-end":
           return state;
+
+        case "chat-user-message":
+        case "chat-message":
+        case "chat-consultation": {
+          const kind: TranscriptEntry["kind"] =
+            event.type === "chat-user-message" ? "user" : event.type === "chat-message" ? "chat" : "consult";
+          return {
+            ...state,
+            activeAgent: event.type === "chat-user-message" ? state.activeAgent : null,
+            entries: [
+              ...state.entries,
+              {
+                kind,
+                index: state.entries.length + 1,
+                agent: String(event.agent ?? ""),
+                role: String(event.role ?? ""),
+                content: String(event.content ?? "")
+              }
+            ]
+          };
+        }
+
+        case "chat-consultation-start":
+          return {
+            ...state,
+            activeAgent: { agent: String(event.agent ?? ""), role: String(event.role ?? ""), label: "Consulting" }
+          };
+
+        case "chat-agent-changed": {
+          const agent = String(event.agent ?? "");
+          return {
+            ...state,
+            agents: [{ name: agent, role: String(event.role ?? "") }],
+            notices: [...state.notices, `Now talking to ${agent}.`]
+          };
+        }
 
         case "message":
           return {

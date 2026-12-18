@@ -36,17 +36,19 @@ pnpm test
 pnpm package
 ```
 
-This produces `palabre-0.1.0.vsix` in `packages/vscode/`.
+This produces `palabre-<version>.vsix` (for example `palabre-0.3.0.vsix`) in `packages/vscode/`.
 
 ## 4. Sideload into Cursor or VS Code
 
 ```bash
-cursor --install-extension ./palabre-0.1.0.vsix
+cursor --install-extension ./palabre-0.3.0.vsix
 # or for VS Code:
-code --install-extension ./palabre-0.1.0.vsix
+code --install-extension ./palabre-0.3.0.vsix
 ```
 
-Reload the window, then run **Palabre: Run Doctor** from the Command Palette to verify:
+If you start Cursor through a wrapper with `--extensions-dir` (for example a per-profile launcher), install with that same wrapper, or with `/Applications/Cursor.app/Contents/Resources/app/bin/cursor` for the default `~/.cursor/extensions`. The folder the running Cursor reads is the one that counts.
+
+Reload the window. The Palabre icon appears in the Activity Bar. Then run **Palabre: Run Doctor** from the Command Palette to verify:
 1. CLI binary resolution (or set `dadandlad.palabre.path` if using a local build).
 2. Fork CLI version and `sessions --json` support.
 3. `.palabre/sessions/` exclusion in `.git/info/exclude` (works in git worktrees without touching `.gitignore`).

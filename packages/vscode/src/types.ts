@@ -2,6 +2,8 @@
 export const NDJSON_SCHEMA_VERSION = 1 as const;
 
 export type OrchestrationMode = "debate" | "ask";
+/** Every mode the composer offers. Chat has no checkpoint, so it never resumes. */
+export type SessionMode = OrchestrationMode | "chat";
 export type PanelPhase =
   | "idle"
   | "hydrating"
@@ -18,10 +20,22 @@ export interface StartRunParams {
   agents?: string[];
   files?: string[];
   timeoutMs?: number;
+  /** Role overrides from "Roles (advanced)": `--role-a`, `--role-b` (Debate) and `--ask-role` (Ask). */
+  roleA?: string;
+  roleB?: string;
+  askRole?: string;
+}
+
+/** A Chat session: one agent, driven over stdin with the CLI's Chat input protocol v1. */
+export interface ChatStartParams {
+  topic: string;
+  agent: string;
+  role?: string;
+  files?: string[];
 }
 
 export interface TranscriptEntry {
-  kind: "debate" | "ask" | "summary";
+  kind: "debate" | "ask" | "summary" | "user" | "chat" | "consult";
   index: number;
   agent: string;
   role: string;
@@ -42,6 +56,7 @@ export type FailureCode =
   | "schema_mismatch"
   | "timeout"
   | "cancelled"
+  | "interrupted"
   | "runtime_error";
 
 export interface PanelFailure {
@@ -57,7 +72,7 @@ export interface PanelFailure {
 
 export interface PanelState {
   phase: PanelPhase;
-  mode: OrchestrationMode;
+  mode: SessionMode;
   topic: string;
   turns: number;
   checkpointId: string | null;
@@ -69,6 +84,8 @@ export interface PanelState {
   outputPath: string | null;
   failure: PanelFailure | null;
   lastParams: StartRunParams | null;
+  /** Set for Chat sessions, so "Start new" can reopen the same agent. */
+  lastChat: ChatStartParams | null;
   exitCode: number | null;
 }
 
@@ -120,4 +137,11 @@ export interface SessionShowResponse {
       createdAt: string;
     }>;
   };
+}
+
+/** `palabre agents --json` v1, reduced to what the composer uses. */
+export interface AgentCatalog {
+  agents: Array<{ name: string; type?: string; role?: string; available: boolean }>;
+  roles: string[];
+  defaults: { askAgents?: string[]; [key: string]: unknown };
 }

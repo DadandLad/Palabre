@@ -4,10 +4,11 @@ Clean, English-only VS Code and Cursor client for the [DadandLad/Palabre](https:
 
 ## Features
 
+- **Palabre view in the Activity Bar**, like Claude Code and Codex. The title bar has History, Settings and New session. Below the home screen (logo, ideas) is a composer with a **Debate / Chat / Ask** switch, a Subject box (Enter runs, Shift+Enter adds a line), agent pickers with swap (Ask: pick any agents), **Add context** (`+`), **Roles (advanced)**, a Turns stepper and Send/Stop. Turns, summaries and chat replies stream into the same view. A failed run shows **Resume** / **Resume (10m timeout)** in place. Chat has Consult and End chat. A finished run offers **Open export .md**.
 - **Automatic checkpointing**: Every `New Debate` and `New Ask` run passes `--checkpoint --renderer ndjson`.
 - **In-panel & cold Resume**:
   - Preserves rendered turns `1..N` across the resumed `start` event.
-  - Hydrates saved transcripts via `palabre sessions show <id> --json` on cold resume from `Palabre: Sessions`.
+  - Hydrates saved transcripts via `palabre sessions show <id> --json` on cold resume from History.
   - Offers **Resume** and **Resume (10m timeout)** (`--timeout-ms 600000`) on timeout/abort failures without mutating `palabre.config.json`.
 - **Error-code routing**:
   - `context_changed` / `config_changed` / `config_missing` → explains drift + **Start new with same settings**.
@@ -36,12 +37,14 @@ stateDiagram-v2
 
 ## Commands (`dadandlad.palabre.*`)
 
+- `Palabre: New Session` (`dadandlad.palabre.newSession`, title bar pencil)
 - `Palabre: New Debate` (`dadandlad.palabre.newDebate`)
 - `Palabre: New Ask` (`dadandlad.palabre.newAsk`)
-- `Palabre: Sessions` (`dadandlad.palabre.sessions`)
+- `Palabre: New Chat` (`dadandlad.palabre.newChat`)
+- `Palabre: History` (`dadandlad.palabre.sessions`, title bar clock)
 - `Palabre: Show Status` (`dadandlad.palabre.showStatus`)
 - `Palabre: Run Doctor` (`dadandlad.palabre.runDoctor`)
-- `Palabre: Configure` (`dadandlad.palabre.configure`)
+- `Palabre: Settings` (`dadandlad.palabre.configure`, title bar gear)
 
 ## Settings
 

@@ -32,6 +32,47 @@ state.calls.push({ args, cwd: process.cwd() });
 state.cwd = process.cwd();
 saveState(state);
 
+if (args[0] === "agents" && args.includes("--json")) {
+  emit({
+    v: 1,
+    roles: ["implementer", "reviewer", "architect", "scout", "critic", "summarizer"],
+    agents: [
+      { name: "codex", type: "cli", role: "implementer", available: true },
+      { name: "claude", type: "cli", role: "reviewer", available: true },
+      { name: "ollama-local", type: "ollama", role: "critic", available: false }
+    ],
+    defaults: { askAgents: ["codex", "claude"] }
+  });
+  process.exit(0);
+}
+
+if (args[0] === "chat") {
+  // Interactive Chat: one reply per chat-send, export on chat-end, done on stdin close.
+  const agent = args[args.indexOf("--agent-a") + 1];
+  emit({ v: 1, type: "start", mode: "chat", topic: args[args.indexOf("--topic") + 1], agents: [{ name: agent, role: "implementer" }] });
+  const { createInterface } = await import("node:readline");
+  const rl = createInterface({ input: process.stdin });
+  let ended = false;
+  for await (const line of rl) {
+    const input = JSON.parse(line);
+    if (input.type === "chat-send") {
+      emit({ v: 1, type: "chat-user-message", agent: "user", role: "architect", content: input.content, createdAt: "t" });
+      emit({ v: 1, type: "thinking-start", agent, role: "implementer" });
+      emit({ v: 1, type: "thinking-end" });
+      emit({ v: 1, type: "chat-message", agent, role: "implementer", content: `echo: ${input.content}`, createdAt: "t" });
+    } else if (input.type === "chat-consult") {
+      emit({ v: 1, type: "chat-consultation-start", agent: input.agent, role: "reviewer" });
+      emit({ v: 1, type: "chat-consultation", agent: input.agent, role: "reviewer", content: "second opinion", createdAt: "t" });
+    } else if (input.type === "chat-end") {
+      emit({ v: 1, type: "done", outputPath: "/tmp/chat-export.md" });
+      ended = true;
+      break;
+    }
+  }
+  if (!ended) emit({ v: 1, type: "done", outputPath: null });
+  process.exit(0);
+}
+
 if (args[0] === "sessions") {
   if (args[1] === "show") {
     const id = args[2];
